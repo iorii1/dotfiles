@@ -1,6 +1,6 @@
 # Iori's Dotfiles
 
-> Personal Wayland desktop for Arch Linux: **Hyprland** + a custom **Quickshell**
+> (VIBECODED!!!) Personal Wayland desktop for Arch Linux: **Hyprland** + a custom **Quickshell**
 > shell, themed end to end from your wallpaper. One script sets up a fresh
 > machine -- see [Installation](#installation).
 
