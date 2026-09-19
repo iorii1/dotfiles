@@ -164,10 +164,10 @@ qs ipc call capture record                        # start / stop recording
 ```
 
 The shell also ships its own lock screen, which is deliberately **not** bound
-to a key yet -- `SUPER + Escape` still goes to hyprlock. Read
-[docs/architecture.md](docs/architecture.md) §9 before trying
-`qs ipc call lock lock`: while a session lock is held, a crash leaves the
-session locked and the way back is a TTY.
+to a key yet -- `SUPER + Escape` still goes to hyprlock. Know the failure mode
+before trying `qs ipc call lock lock`: it is an ext-session-lock client, so
+while the lock is held a crash leaves the session locked, and the way back is a
+TTY rather than the desktop.
 
 Plus `qs ipc call osd volume|brightness|mic` and
 `qs ipc call theme reloadColors`.
@@ -175,15 +175,6 @@ Plus `qs ipc call osd volume|brightness|mic` and
 `qs-log` (a fish function) tails the shell's log -- start there when something
 misbehaves. `qs-lint` runs qmllint over `quickshell/` with this repo's
 structural noise filtered out; CI runs the same script.
-
-Two longer documents live in `docs/`:
-
-- [**architecture.md**](docs/architecture.md) -- how the whole thing fits
-  together: which processes exist, the symlink scheme, how a panel becomes a
-  layer surface, the theming pipeline, what happens when you press a key, and
-  recipes for adding a widget, a panel or a service.
-- [**shell-rebuild.md**](docs/shell-rebuild.md) -- why parts of the shell look
-  the way they do, and the Wayland and QML traps found building them.
 
 ---
 
