@@ -2,19 +2,46 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// The launcher's index.
-//
-// Matching used to be `name.includes(q) || comment.includes(q)` over an
-// alphabetically sorted list, which stayed alphabetical as you typed -- so the
-// thing you wanted was rarely the thing Return would launch. This scores
-// instead, over a wider set of fields, and remembers what you actually pick.
 Singleton {
     id: root
 
     property var entries: []
 
-    // id -> { count, last }. Kept small and written back debounced by Persist.
     property var usage: ({})
+
+    property var _byId: ({})
+    property var _byStartup: ({})
+    property var _byName: ({})
+    property bool _mapsReady: false
+
+    function _buildMaps() {
+        const byId = {}, byStartup = {}, byName = {}
+        const apps = DesktopEntries.applications.values
+        for (let i = 0; i < apps.length; i++) {
+            const e = apps[i]
+            byId[e.id] = e
+            byId[String(e.id).toLowerCase()] = e
+            if (e.startupClass) byStartup[String(e.startupClass).toLowerCase()] = e
+            byName[String(e.name).toLowerCase().replace(/ /g, "")] = e
+        }
+        root._byId = byId
+        root._byStartup = byStartup
+        root._byName = byName
+        root._mapsReady = true
+    }
+
+    function _ensureMaps() {
+        if (!root._mapsReady) root._buildMaps()
+    }
+
+    // Idle launcher list, sorted once per entries/usage change instead of per query.
+    readonly property var idleEntries: {
+        const now = Date.now()
+        return root.entries.filter(e => !e.action).sort((a, b) => {
+            const d = root.frecencyBonus(b.id, now) - root.frecencyBonus(a.id, now)
+            return d !== 0 ? d : a.name.localeCompare(b.name)
+        })
+    }
 
     Persist {
         id: store
@@ -23,9 +50,6 @@ Singleton {
         onLoaded: root.usage = store.value("usage") || ({})
     }
 
-    // keywords and categories come back as string *lists* despite the type
-    // info advertising QString, so everything that feeds the matcher goes
-    // through here rather than assuming .toLowerCase() exists.
     function _text(v) {
         if (v === undefined || v === null) return ""
         if (Array.isArray(v)) return v.join(" ").toLowerCase()
@@ -46,8 +70,6 @@ Singleton {
                 icon: e.icon || "",
                 entry: e,
                 action: null,
-                // Everything worth matching against, lowercased once here
-                // rather than on every keystroke for every app.
                 haystack: {
                     name: root._text(e.name),
                     generic: root._text(e.genericName),
@@ -57,9 +79,6 @@ Singleton {
                 }
             })
 
-            // "New Private Window", "Open in new workspace" and friends. They
-            // only surface once the query already matches, so they never pad
-            // out the idle list.
             const actions = e.actions || []
             for (let a = 0; a < actions.length; a++) {
                 const act = actions[a]
@@ -82,12 +101,9 @@ Singleton {
         }
         list.sort((a, b) => a.name.localeCompare(b.name))
         root.entries = list
+        root._buildMaps()
     }
 
-    // Subsequence match: every character of the query must appear in order.
-    // Returns a score, or -1 for no match. Contiguous runs and matches that
-    // start a word score higher, which is what makes "fx" find Firefox and
-    // "gimp" beat "GNOME Image Manipulation" on the same letters.
     function _scoreField(text, q) {
         if (!text || !q) return -1
         if (text === q) return 1000
@@ -96,7 +112,6 @@ Singleton {
         const idx = text.indexOf(q)
         if (idx === 0) return 700
         if (idx > 0) {
-            // A whole-word hit in the middle beats a scattered subsequence.
             const boundary = text[idx - 1] === " " || text[idx - 1] === "-" || text[idx - 1] === "."
             return (boundary ? 600 : 400) - Math.min(100, idx)
         }
@@ -123,9 +138,7 @@ Singleton {
         return Math.max(1, score - Math.min(50, text.length))
     }
 
-    // Field weights: what a thing is called matters far more than what its
-    // .desktop file says about it.
-    function score(item, q) {
+    function score(item, q, now) {
         const h = item.haystack
         const candidates = [
             [h.name, 1.0],
@@ -142,18 +155,15 @@ Singleton {
         }
         if (best < 0) return -1
 
-        // An action can never outrank the app it belongs to on an equal match.
         if (item.action) best *= 0.9
 
-        return best + root.frecencyBonus(item.id)
+        return best + root.frecencyBonus(item.id, now)
     }
 
-    // Recently-and-often wins, with recency decaying over about a fortnight so
-    // an app used heavily last month stops shadowing today's.
-    function frecencyBonus(id) {
+    function frecencyBonus(id, nowMs) {
         const u = root.usage[id]
         if (!u) return 0
-        const ageDays = (Date.now() - (u.last || 0)) / 86400000
+        const ageDays = ((nowMs !== undefined ? nowMs : Date.now()) - (u.last || 0)) / 86400000
         const recency = Math.max(0, 1 - ageDays / 14)
         return Math.min(300, (u.count || 0) * 25) * (0.4 + 0.6 * recency)
     }
@@ -161,74 +171,37 @@ Singleton {
     function filtered(query) {
         const q = (query || "").trim().toLowerCase()
 
-        if (!q) {
-            // Idle list: most-used first, then alphabetical. Actions stay out
-            // of it -- they are a refinement of a search, not a starting point.
-            const base = root.entries.filter(e => !e.action)
-            return base.slice().sort((a, b) => {
-                const d = root.frecencyBonus(b.id) - root.frecencyBonus(a.id)
-                return d !== 0 ? d : a.name.localeCompare(b.name)
-            })
-        }
+        if (!q) return root.idleEntries
 
+        const now = Date.now()
         const scored = []
         for (let i = 0; i < root.entries.length; i++) {
-            const s = root.score(root.entries[i], q)
+            const s = root.score(root.entries[i], q, now)
             if (s >= 0) scored.push({ item: root.entries[i], s: s })
         }
         scored.sort((a, b) => b.s !== a.s ? b.s - a.s : a.item.name.localeCompare(b.item.name))
         return scored.map(x => x.item)
     }
 
-    // A desktop entry by its id, or null. Pins are stored as ids, so this is
-    // how they are resolved back to something launchable.
     function entryById(id) {
-        const apps = DesktopEntries.applications.values
-        for (let i = 0; i < apps.length; i++) {
-            if (apps[i].id === id) return apps[i]
-        }
-        return null
+        root._ensureMaps()
+        return root._byId[id] || null
     }
 
-    // The desktop entry a running window belongs to, or null.
-    //
-    // startupClass exists precisely for this and is what to trust when it is
-    // set -- Spotify's window says "Spotify" while its entry id is
-    // "spotify-launcher", and only startupClass connects the two. Everything
-    // else falls back to the id, then to the name with spaces removed.
     function entryForAppId(appId) {
         if (!appId) return null
+        root._ensureMaps()
         const want = String(appId).toLowerCase()
-        const apps = DesktopEntries.applications.values
-
-        for (let i = 0; i < apps.length; i++) {
-            const sc = apps[i].startupClass
-            if (sc && String(sc).toLowerCase() === want) return apps[i]
-        }
-        for (let i = 0; i < apps.length; i++) {
-            if (String(apps[i].id).toLowerCase() === want) return apps[i]
-        }
-        for (let i = 0; i < apps.length; i++) {
-            if (String(apps[i].name).toLowerCase().replace(/ /g, "") === want.replace(/ /g, "")) return apps[i]
-        }
-        return null
+        return root._byStartup[want] || root._byId[want] || root._byName[want.replace(/ /g, "")] || null
     }
 
-    function launchEntry(entry) {
-        if (!entry) return
-        root._recordUse(entry.id)
-        if (typeof entry.execute === "function") entry.execute()
-    }
-
+    // Accepts a launcher item ({id, entry, action}) or a bare DesktopEntry.
     function launch(item) {
         if (!item) return
         root._recordUse(item.id)
 
-        if (item.action && typeof item.action.execute === "function") {
-            item.action.execute()
-        } else if (item.entry && typeof item.entry.execute === "function") {
-            item.entry.execute()
-        }
+        const target = item.action || item.entry || item
+        if (typeof target.execute === "function") target.execute()
     }
 
     function _recordUse(id) {

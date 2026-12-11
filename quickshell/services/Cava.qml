@@ -36,10 +36,6 @@ Singleton {
         root.barLevels = empty
     }
 
-    // `running` is driven imperatively from here rather than bound to
-    // processEnabled: restartTimer also assigns it, and a QML property
-    // animation/assignment tears down whatever binding was on the property --
-    // which used to leave cava running forever after its first restart.
     onProcessEnabledChanged: {
         if (processEnabled) {
             cavaProcess.running = true
@@ -56,7 +52,7 @@ Singleton {
         onExited: if (root.processEnabled) restartTimer.start()
         command: [
             "bash", "-c",
-            "cava -p <(printf '[general]\\nbars = %d\\nframerate = 60\\nsensitivity = 150\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 1000\\nbar_delimiter = 59\\n' " + root.barCount + ")"
+            "cava -p <(printf '[general]\\nbars = %d\\nframerate = 30\\nsensitivity = 150\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 1000\\nbar_delimiter = 59\\n' " + root.barCount + ")"
         ]
         stdout: SplitParser {
             onRead: data => {
@@ -69,7 +65,8 @@ Singleton {
                     let val = i < count ? (parseInt(parts[i]) || 0) : 0
                     newLevels.push(Math.max(0.0, Math.min(1.0, val / 1000.0)))
                 }
-                root.barLevels = newLevels
+                const changed = newLevels.some((v, i) => Math.abs(v - root.barLevels[i]) > 0.001)
+                if (changed) root.barLevels = newLevels
                 if (newLevels.some(v => v > 0.02)) {
                     root.active = true
                     silenceTimer.restart()

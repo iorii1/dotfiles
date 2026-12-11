@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import "../../config"
 import "../../services"
 import "../common"
@@ -16,8 +15,21 @@ Item {
     Behavior on implicitWidth { Anim {} }
     Behavior on opacity { NumberAnimation { duration: Appearance.animNormal } }
 
-    Component.onCompleted: Cava.registerConsumer()
-    Component.onDestruction: Cava.unregisterConsumer()
+    property bool _registered: false
+
+    function _syncRegistration() {
+        if (root.visible && !root._registered) {
+            Cava.registerConsumer()
+            root._registered = true
+        } else if (!root.visible && root._registered) {
+            Cava.unregisterConsumer()
+            root._registered = false
+        }
+    }
+
+    Component.onCompleted: root._syncRegistration()
+    onVisibleChanged: root._syncRegistration()
+    Component.onDestruction: if (root._registered) Cava.unregisterConsumer()
 
     Row {
         id: barsRow

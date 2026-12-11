@@ -8,11 +8,8 @@ Singleton {
 
     property var entries: []
     property var pendingList: []
+    property string _thumbSig: "\u0000never"
 
-    // Entries kept at the top and never aged out of view. cliphist itself has
-    // no concept of pinning, so this is the shell's own list of ids, held
-    // alongside the preview text: an id that has since fallen off the end of
-    // cliphist's history is dropped rather than shown as a dead row.
     property var pinned: []
     readonly property string thumbDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-clip-thumbs"
 
@@ -40,7 +37,6 @@ Singleton {
             if (root.pinned[i].id === id) { found = true; continue }
             next.push(root.pinned[i])
         }
-        // Newest pin first, so pinning something puts it where you just looked.
         if (!found) next.unshift({ id: id, preview: entry.preview || "" })
         root.pinned = next
         store.set("pinned", next)
@@ -50,23 +46,16 @@ Singleton {
         if (!listProc.running) listProc.running = true
     }
 
-    // Case-insensitive substring over the preview text. Image rows have no
-    // useful preview -- cliphist reports them as "binary data ..." -- so they
-    // match on the word "image" instead, which is what they are labelled.
-    // Pinned entries float to the top, in pin order. Everything else keeps
-    // cliphist's order, which is most-recent-first.
     function _withPinnedFirst(list) {
         if (root.pinned.length === 0) return list
+        const order = {}
+        for (let i = 0; i < root.pinned.length; i++) order[root.pinned[i].id] = i
         const pins = []
         const rest = []
         for (let i = 0; i < list.length; i++) {
-            (root.isPinned(list[i].id) ? pins : rest).push(list[i])
+            (String(list[i].id) in order ? pins : rest).push(list[i])
         }
-        pins.sort((a, b) => {
-            const ia = root.pinned.findIndex(p => p.id === String(a.id))
-            const ib = root.pinned.findIndex(p => p.id === String(b.id))
-            return ia - ib
-        })
+        pins.sort((a, b) => order[String(a.id)] - order[String(b.id)])
         return pins.concat(rest)
     }
 
@@ -88,9 +77,6 @@ Singleton {
         clearProc.running = true
     }
 
-    // cliphist deletes by being fed the item's own list line on stdin, so the
-    // line is looked up by id rather than reconstructed -- a preview containing
-    // a tab would not survive being rebuilt.
     function remove(id) {
         removeProc.command = ["bash", "-c",
             "cliphist list | awk -F'\t' -v id=" + JSON.stringify(String(id))
@@ -118,14 +104,19 @@ Singleton {
 
                 root.pendingList = list
 
+                const sig = imageIds.join(",")
+                if (sig === root._thumbSig) {
+                    root.entries = list
+                    root._prunePins()
+                    return
+                }
+                root._thumbSig = sig
+
                 const decode = imageIds.map(id =>
                     "[ -f " + JSON.stringify(root.thumbDir + "/" + id) + " ] || cliphist decode " + id +
                     " > " + JSON.stringify(root.thumbDir + "/" + id) + " 2>/dev/null"
                 ).join("; ")
 
-                // Sweep thumbnails whose entry has since left the history.
-                // Without this the cache grew by one file for every image ever
-                // copied and nothing ever removed them.
                 const keep = imageIds.join(" ")
                 const prune =
                     "cd " + JSON.stringify(root.thumbDir) + " 2>/dev/null && " +
@@ -140,9 +131,6 @@ Singleton {
         }
     }
 
-    // Decodes any not-yet-cached image entries to thumbDir BEFORE entries
-    // is published, so the ListView never binds an Image to a file that
-    // doesn't exist yet.
     Process {
         id: thumbProc
         onExited: {
@@ -151,9 +139,6 @@ Singleton {
         }
     }
 
-    // cliphist ages entries out at its own max-items, so a pin can outlive the
-    // thing it points at. Dropped rather than left as a row that copies
-    // nothing.
     function _prunePins() {
         if (root.pinned.length === 0) return
         const live = {}

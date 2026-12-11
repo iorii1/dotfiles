@@ -14,7 +14,10 @@ Item {
         interval: 1000
         running: true
         repeat: true
-        onTriggered: root.now = new Date()
+        onTriggered: {
+            root.now = new Date()
+            interval = 60000 - (Date.now() % 60000) + 100
+        }
     }
 
     scale: fx.gestureScale

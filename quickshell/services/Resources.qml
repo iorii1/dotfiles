@@ -3,23 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// CPU, memory, temperature, disk and network, for the dashboard and anything
-// in the bar that wants them. There was no system monitoring in the shell at
-// all before this.
-//
-// Everything here is read straight out of /proc and /sys with FileView rather
-// than by shelling out. A FileView reload is a read, not a fork, so sampling a
-// few times a second costs effectively nothing -- which is the difference
-// between this being always-on and having to be switched off.
 Singleton {
     id: root
 
-    // How often the cheap counters are resampled. Disk is far slower (below).
     property int interval: 2000
 
-    // ---- CPU ---------------------------------------------------------------
-
-    // 0..1 across all cores.
     property real cpuUsage: 0
     property int cpuCores: 0
 
@@ -30,19 +18,18 @@ Singleton {
         if (!text) return
         const lines = text.split("\n")
 
-        // The aggregate line first, then one per core -- counting those is
-        // cheaper than asking nproc.
-        let cores = 0
-        for (let i = 1; i < lines.length; i++) {
-            if (lines[i].startsWith("cpu")) cores++
-            else break
+        if (root.cpuCores === 0) {
+            let cores = 0
+            for (let i = 1; i < lines.length; i++) {
+                if (lines[i].startsWith("cpu")) cores++
+                else break
+            }
+            if (cores > 0) root.cpuCores = cores
         }
-        if (cores > 0) root.cpuCores = cores
 
         const f = lines[0].trim().split(/\s+/)
         if (f.length < 8 || f[0] !== "cpu") return
 
-        // user nice system idle iowait irq softirq steal...
         let total = 0
         for (let i = 1; i < f.length; i++) total += parseFloat(f[i]) || 0
         const idle = (parseFloat(f[4]) || 0) + (parseFloat(f[5]) || 0)
@@ -52,13 +39,10 @@ Singleton {
         root._lastCpuTotal = total
         root._lastCpuIdle = idle
 
-        // The first sample has nothing to diff against.
         if (dTotal > 0 && root._lastCpuTotal !== dTotal) {
             root.cpuUsage = Math.max(0, Math.min(1, 1 - dIdle / dTotal))
         }
     }
-
-    // ---- Memory ------------------------------------------------------------
 
     property real memoryTotal: 0      // bytes
     property real memoryUsed: 0
@@ -77,12 +61,8 @@ Singleton {
         }
         if (total <= 0) return
         root.memoryTotal = total
-        // MemAvailable, not MemFree: free excludes cache the kernel would hand
-        // back on demand, and reports a machine with plenty of room as full.
         root.memoryUsed = total - available
     }
-
-    // ---- Network -----------------------------------------------------------
 
     property real netRxRate: 0        // bytes/sec
     property real netTxRate: 0
@@ -99,7 +79,6 @@ Singleton {
             const parts = lines[i].trim().split(/\s+/)
             if (parts.length < 10) continue
             const name = parts[0].replace(":", "")
-            // Loopback and virtual bridges are not "the network".
             if (name === "lo" || name.startsWith("docker") || name.startsWith("veth")
                 || name.startsWith("br-") || name.startsWith("virbr")) continue
             rx += parseFloat(parts[1]) || 0
@@ -109,8 +88,6 @@ Singleton {
         const now = Date.now()
         const dt = (now - root._lastNetAt) / 1000
         if (root._lastNetAt > 0 && dt > 0) {
-            // Counters wrap and reset when an interface goes away; a negative
-            // delta is not a negative rate.
             root.netRxRate = Math.max(0, (rx - root._lastRx) / dt)
             root.netTxRate = Math.max(0, (tx - root._lastTx) / dt)
         }
@@ -119,14 +96,9 @@ Singleton {
         root._lastNetAt = now
     }
 
-    // ---- Temperature -------------------------------------------------------
-
-    // The CPU package, in celsius. 0 means no sensor was found.
     property real temperature: 0
     property string _tempPath: ""
 
-    // hwmon indices are assigned in probe order and move between boots, so the
-    // right one is found by name once at startup rather than hardcoded.
     Process {
         id: findTemp
         running: true
@@ -151,15 +123,11 @@ Singleton {
         }
     }
 
-    // ---- Disk --------------------------------------------------------------
-
     property real diskTotal: 0        // bytes
     property real diskUsed: 0
     readonly property real diskUsage: root.diskTotal > 0
         ? root.diskUsed / root.diskTotal : 0
 
-    // df forks, and a root filesystem does not move fast enough to be worth
-    // doing at the sampling rate of everything else.
     Process {
         id: diskProc
         command: ["bash", "-c", "df -kP / | awk 'NR==2 {print $2, $3}'"]
@@ -181,14 +149,13 @@ Singleton {
         onTriggered: if (!diskProc.running) diskProc.running = true
     }
 
-    // ---- Sampling ----------------------------------------------------------
-
     FileView { id: statFile; path: "/proc/stat"; printErrors: false; onLoaded: root._readCpu(text()) }
     FileView { id: memFile; path: "/proc/meminfo"; printErrors: false; onLoaded: root._readMemory(text()) }
     FileView { id: netFile; path: "/proc/net/dev"; printErrors: false; onLoaded: root._readNetwork(text()) }
 
     Timer {
-        interval: root.interval
+        // Dashboard open: 2s. Closed (bar alarm only): 5s.
+        interval: UiState.isOpen("dashboard") ? root.interval : 5000
         running: true
         repeat: true
         triggeredOnStart: true
@@ -199,8 +166,6 @@ Singleton {
             if (root._tempPath !== "") tempFile.reload()
         }
     }
-
-    // ---- Presentation ------------------------------------------------------
 
     function formatBytes(bytes) {
         const b = bytes || 0
