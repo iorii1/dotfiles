@@ -42,15 +42,6 @@ QtObject {
     property bool enableSwayncReload: false
     property bool enableSwayosdReload: false
 
-    property string hyprColorsPath:
-        homeDir + "/.config/hypr/colors.conf"
-    property string waybarColorsPath:
-        homeDir + "/.config/waybar/colors.css"
-    property string waybarLaunchPath:
-        homeDir + "/.config/waybar/launch.sh"
-    property string kittySignalProcess:
-        ".kitty-wrapped"
-
     property string extraReloadCommand:
         homeDir + "/.local/share/qs-wallpaper-picker/scripts/dotfiless_matugen.sh"
 }

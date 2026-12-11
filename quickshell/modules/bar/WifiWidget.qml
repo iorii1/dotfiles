@@ -1,14 +1,8 @@
-import QtQuick
 import "../../config"
 import "../../services"
-import "../common"
 
-Item {
-    id: root
-    implicitWidth: 22
-    implicitHeight: 20
-
-    readonly property string icon: {
+BarButton {
+    readonly property string glyph: {
         if (!Network.wifiEnabled || !Network.connected) return "󰤭"
         if (Network.signalStrength >= 67) return "󰤨"
         if (Network.signalStrength >= 34) return "󰤢"
@@ -16,33 +10,11 @@ Item {
         return "󰤯"
     }
 
-    scale: fx.gestureScale
-    Behavior on scale { Anim { duration: Appearance.animFast } }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: -6
-        radius: 8
-        color: "#ffffff"
-        opacity: fx.flashOpacity
-    }
-
-    Text {
-        anchors.centerIn: parent
-        text: root.icon
-        color: !Network.wifiEnabled ? Colors.outline : (Network.connected ? Colors.primary : Colors.textSecondary)
-        font.family: Appearance.fontFamilyIcons
-        font.pixelSize: Appearance.fontSizeLarge
-        Behavior on color { ColorAnimation { duration: Appearance.animFast } }
-    }
-
-    PressFx {
-        id: fx
-        anchors.fill: parent
-        anchors.margins: -4
-        onActivated: {
-            UiState.toggle("network")
-            if (UiState.networkOpen) Network.scan()
-        }
+    icon: glyph
+    iconColor: !Network.wifiEnabled ? Colors.outline
+        : (Network.connected ? Colors.primary : Colors.textSecondary)
+    onActivated: {
+        UiState.toggle("network")
+        if (UiState.isOpen("network")) Network.scan()
     }
 }

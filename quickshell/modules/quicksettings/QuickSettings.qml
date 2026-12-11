@@ -1,33 +1,19 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import "../../config"
 import "../../services"
 import "../common"
 
-// One panel for the switches that were scattered or missing.
-//
-// ToggleRow has carried an expandable/expandedContent/Loader mechanism since it
-// was written, and all three of its call sites disabled it -- it was built for
-// a panel like this, which never got written. "Keep awake" meanwhile lived
-// inside the *calendar* popup, because there was nowhere else to put it.
 ShellPanel {
     id: qsWindow
 
     name: "quickSettings"
 
-    IpcHandler {
-        target: "quicksettings"
-        function toggle(): void { UiState.toggle("quickSettings") }
-        function open(): void { UiState.show("quickSettings") }
-        function close(): void { UiState.hide("quickSettings") }
-    }
+    ipcTarget: "quicksettings"
 
     onOpenChanged: if (open) NightLight.refresh()
 
-    // Only one row expanded at a time; the panel would otherwise grow past the
-    // screen with everything open.
     property string expandedRow: ""
 
     function _expand(name) {
@@ -40,28 +26,21 @@ ShellPanel {
         anchors.rightMargin: Appearance.spacingLarge
         readonly property int restY: BarConfig.barHeight + BarConfig.barMargin + Appearance.spacingSmall
         width: 320
-        height: content.implicitHeight + Appearance.spacingNormal * 2
+        height: contentColumn.implicitHeight + Appearance.spacingNormal * 2
 
-        opacity: UiState.quickSettingsOpen ? 1 : 0
-        y: UiState.quickSettingsOpen ? restY : restY - 12
-        scale: UiState.quickSettingsOpen ? 1 : Appearance.popupFromScale
+        shown: UiState.isOpen("quickSettings")
+        y: UiState.isOpen("quickSettings") ? restY : restY - 12
         transformOrigin: Item.TopRight
-        Behavior on opacity { Anim {} }
         Behavior on y { Anim {} }
-        Behavior on scale { PopAnim {} }
         Behavior on height { Anim {} }
 
-        MouseArea { anchors.fill: parent }
-
         ColumnLayout {
-            id: content
+            id: contentColumn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: Appearance.spacingNormal
             spacing: Appearance.spacingSmall
-
-            // ---- Appearance -------------------------------------------------
 
             ToggleRow {
                 Layout.fillWidth: true
@@ -69,20 +48,18 @@ ShellPanel {
                 label: Theme.applying ? "Applying theme…" : (Theme.isDark ? "Dark mode" : "Light mode")
                 checked: Theme.isDark
                 pulsing: Theme.applying
-                active: UiState.quickSettingsOpen
+                active: UiState.isOpen("quickSettings")
                 entranceDelay: 0
                 expandable: false
                 onToggleRequested: Theme.toggle()
             }
-
-            // ---- Night light ------------------------------------------------
 
             ToggleRow {
                 Layout.fillWidth: true
                 icon: ""
                 label: "Night light"
                 checked: NightLight.enabled
-                active: UiState.quickSettingsOpen
+                active: UiState.isOpen("quickSettings")
                 entranceDelay: 40
                 expandable: true
                 expanded: qsWindow.expandedRow === "night"
@@ -113,7 +90,6 @@ ShellPanel {
 
                         Slider {
                             Layout.fillWidth: true
-                            // 2500K (very warm) to 6500K (daylight).
                             value: (NightLight.nightTemp - 2500) / 4000
                             onMoved: (v) => NightLight.setTemps(
                                 Math.round(2500 + v * 4000), NightLight.dayTemp)
@@ -133,14 +109,12 @@ ShellPanel {
                 }
             }
 
-            // ---- Keep awake --------------------------------------------------
-
             ToggleRow {
                 Layout.fillWidth: true
                 icon: ""
                 label: "Keep awake"
                 checked: IdleInhibit.keepAwake
-                active: UiState.quickSettingsOpen
+                active: UiState.isOpen("quickSettings")
                 entranceDelay: 80
                 expandable: false
                 onToggleRequested: IdleInhibit.toggle()
@@ -156,14 +130,12 @@ ShellPanel {
                 wrapMode: Text.WordWrap
             }
 
-            // ---- Do not disturb ----------------------------------------------
-
             ToggleRow {
                 Layout.fillWidth: true
                 icon: Notifications.dnd ? "" : ""
                 label: "Do not disturb"
                 checked: Notifications.dnd
-                active: UiState.quickSettingsOpen
+                active: UiState.isOpen("quickSettings")
                 entranceDelay: 120
                 expandable: Notifications.mutedApps.length > 0
                 expanded: qsWindow.expandedRow === "dnd"
@@ -223,8 +195,6 @@ ShellPanel {
             }
 
             Rectangle { Layout.fillWidth: true; height: 1; color: Colors.outline; opacity: 0.4 }
-
-            // ---- Volume ------------------------------------------------------
 
             RowLayout {
                 Layout.fillWidth: true

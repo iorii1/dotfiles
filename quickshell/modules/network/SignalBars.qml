@@ -1,9 +1,6 @@
 import QtQuick
 import "../../config"
 
-// Four rising bars, filled by signal strength. The strength was already known
-// -- it sorted the list -- but was never shown, so every network looked equally
-// good until you tried it.
 Item {
     id: root
 
@@ -27,7 +24,6 @@ Item {
                 anchors.bottom: parent.bottom
                 radius: 1
                 color: root.active ? Colors.primary : Colors.textSecondary
-                // Each bar lights at the quarter it represents.
                 opacity: root.strength >= (index + 1) / 4 ? 1 : 0.22
                 Behavior on opacity { NumberAnimation { duration: Appearance.animFast } }
             }

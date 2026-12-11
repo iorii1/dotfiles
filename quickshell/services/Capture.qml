@@ -3,13 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Screenshots and screen recording.
-//
-// take-screenshot was a bare grim/slurp script: no window picking, no annotate
-// step (satty is installed and was never called), and files dropped loose into
-// ~/Pictures. Shots now land in a folder of their own and go through a preview
-// where they can be copied, saved, annotated or thrown away -- so a mis-framed
-// region costs nothing.
 Singleton {
     id: root
 
@@ -17,7 +10,6 @@ Singleton {
     readonly property string saveDir: root.home + "/Pictures/Screenshots"
     readonly property string tmpDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-capture"
 
-    // The shot waiting in the preview, or "" when there is none.
     property string pending: ""
 
     property bool recording: false
@@ -35,10 +27,6 @@ Singleton {
             + "_" + p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds())
     }
 
-    // ---- Taking a shot -----------------------------------------------------
-
-    // Every shot lands on the same scratch file; the preview busts Qt's image
-    // cache with a query string, and nothing is kept unless it is saved.
     readonly property string scratchShot: root.tmpDir + "/pending.png"
 
     function _shoot(geometryCmd) {
@@ -59,9 +47,6 @@ Singleton {
         root._shoot("grim " + JSON.stringify(root.scratchShot))
     }
 
-    // Window picking: hand slurp the geometry of every window on the active
-    // workspaces and let it restrict the selection to those boxes, so a click
-    // anywhere inside a window grabs exactly that window.
     function window() {
         root._shoot(
             "boxes=$(hyprctl clients -j | python3 -c \""
@@ -79,8 +64,6 @@ Singleton {
 
     Process {
         id: shotProc
-        // grim exits non-zero when slurp is cancelled, which is someone
-        // changing their mind rather than a failure worth reporting.
         onExited: (code) => {
             if (code !== 0) return
             root.pending = root.scratchShot + "?t=" + Date.now()
@@ -91,8 +74,6 @@ Singleton {
         const q = root.pending.indexOf("?")
         return q === -1 ? root.pending : root.pending.substring(0, q)
     }
-
-    // ---- What to do with it ------------------------------------------------
 
     function copyShot() {
         if (!root.pending) return
@@ -115,7 +96,6 @@ Singleton {
         root.discard()
     }
 
-    // satty has been installed all along and nothing ever invoked it.
     function annotateShot() {
         if (!root.pending) return
         const dest = root.saveDir + "/" + root._stamp() + ".png"
@@ -133,8 +113,6 @@ Singleton {
     }
 
     Process { id: actionProc }
-
-    // ---- Recording ---------------------------------------------------------
 
     function toggleRecording() {
         if (root.recording) root.stopRecording()
@@ -159,9 +137,6 @@ Singleton {
 
     function stopRecording() {
         if (!root.recording) return
-        // The recorder finalises the container on SIGINT; killing it outright
-        // leaves an unplayable file. Named after whichever binary was found,
-        // not assumed to be wf-recorder.
         stopProc.command = ["bash", "-c",
             "pkill -INT -x \"$(basename " + JSON.stringify(root._recorderPath) + ")\" || true"]
         stopProc.running = true

@@ -18,7 +18,6 @@ Item {
 
     property bool active: false
     property int entranceDelay: 0
-    property bool entered: false
 
     signal toggleRequested()
     signal expandRequested()
@@ -26,18 +25,18 @@ Item {
     Behavior on implicitHeight { Anim {} }
 
     onActiveChanged: {
-        if (root.active) {
-            root.entered = false
-            entranceTimer.restart()
-        } else {
-            root.entered = false
+        if (root.active) entranceAnim.restart()
+        else {
+            headerRow.scale = Appearance.popFromScale
+            headerRow.opacity = 0
         }
     }
 
-    Timer {
-        id: entranceTimer
-        interval: root.entranceDelay
-        onTriggered: root.entered = true
+    PopIn {
+        id: entranceAnim
+        target: headerRow
+        delay: root.entranceDelay
+        scaleDuration: Appearance.animSlow
     }
 
     Column {
@@ -50,11 +49,9 @@ Item {
             width: parent.width
             spacing: Appearance.spacingSmall
 
-            opacity: root.entered ? 1 : 0
-            scale: root.entered ? 1 : Appearance.popFromScale
+            opacity: 0
+            scale: Appearance.popFromScale
             transformOrigin: Item.Left
-            Behavior on opacity { Anim { duration: Appearance.animFast } }
-            Behavior on scale { PopAnim { duration: Appearance.animSlow; easing.overshoot: Appearance.overshootPop } }
 
             Item {
                 Layout.preferredWidth: 32
@@ -117,16 +114,11 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                Rectangle {
+                FocusRing {
                     anchors.fill: parent
                     anchors.margins: -4
                     radius: Appearance.radiusSmall
-                    color: "transparent"
-                    border.width: 2
-                    border.color: Colors.primary
-                    opacity: expandArea.activeFocus ? 1 : 0
-                    visible: opacity > 0
-                    Behavior on opacity { Anim { duration: Appearance.animFast } }
+                    active: expandArea.activeFocus
                 }
 
                 MouseArea {

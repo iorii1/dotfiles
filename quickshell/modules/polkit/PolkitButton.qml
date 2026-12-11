@@ -2,15 +2,11 @@ import QtQuick
 import "../../config"
 import "../common"
 
-// A plain push button. FillButton is hold-to-activate, which is right for the
-// power menu and wrong for a dialog you want to answer quickly.
 Item {
     id: root
 
     property string label: ""
     property bool accent: false
-    // `enabled` is Item's own -- setting it false also disables the PressFx
-    // child, so there is nothing to forward.
 
     signal activated()
 

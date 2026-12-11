@@ -3,8 +3,6 @@ import "../../config"
 import "../../services"
 import "../common"
 
-// Only present while recording. A screen recorder with no visible state is how
-// you end up with a three-hour file.
 Item {
     id: root
 
@@ -35,8 +33,6 @@ Item {
             radius: 4
             color: Colors.error
 
-            // Breathes on the shared pulse token, like every other ambient loop
-            // in the shell.
             SequentialAnimation on opacity {
                 running: root.visible
                 loops: Animation.Infinite

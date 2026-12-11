@@ -3,34 +3,16 @@ import "../../config"
 import "../../services"
 import "../common"
 
-Item {
+BarButton {
     id: root
-    implicitWidth: 26
-    implicitHeight: 20
-
     readonly property int count: Notifications.active.count
-    readonly property bool hovered: fx.containsMouse
-    readonly property bool badgeVisible: root.count > 0 && !Notifications.dnd
+    readonly property bool badgeVisible: count > 0 && !Notifications.dnd
 
-    scale: fx.gestureScale
-    Behavior on scale { Anim { duration: Appearance.animFast } }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: -6
-        radius: 8
-        color: "#ffffff"
-        opacity: fx.flashOpacity
-    }
-
-    Text {
-        anchors.centerIn: parent
-        text: Notifications.dnd ? "\uf1f6" : "\uf0f3"
-        color: Notifications.dnd ? Colors.textSecondary : (root.count > 0 ? Colors.primary : Colors.textPrimary)
-        font.family: Appearance.fontFamilyIcons
-        font.pixelSize: Appearance.fontSizeLarge
-        Behavior on color { ColorAnimation { duration: Appearance.animFast } }
-    }
+    icon: Notifications.dnd ? "" : ""
+    iconColor: Notifications.dnd ? Colors.textSecondary
+        : (count > 0 ? Colors.primary : Colors.textPrimary)
+    implicitW: 26
+    onActivated: UiState.toggle("notificationCenter")
 
     Rectangle {
         width: 14
@@ -41,7 +23,6 @@ Item {
         anchors.right: parent.right
         anchors.topMargin: -2
         anchors.rightMargin: -4
-
         scale: root.badgeVisible ? 1.0 : 0.0
         Behavior on scale { PopAnim { easing.overshoot: Appearance.overshootPop } }
 
@@ -52,12 +33,5 @@ Item {
             font.pixelSize: 9
             font.bold: true
         }
-    }
-
-    PressFx {
-        id: fx
-        anchors.fill: parent
-        anchors.margins: -4
-        onActivated: UiState.toggle("notificationCenter")
     }
 }

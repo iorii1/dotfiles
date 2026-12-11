@@ -5,22 +5,12 @@ import "../../config"
 import "../../services"
 import "../common"
 
-// The dock's contents: pinned apps first, then anything else that is running.
-//
-// It used to list open windows and nothing else, so it could switch between
-// things but never start one. A pinned app with no window is a launcher; a
-// pinned app with windows is a switcher for them; anything running that is not
-// pinned still appears, as before.
 RowLayout {
     id: root
     spacing: Appearance.spacingSmall
 
-    // Driven by the dock's reveal state so items can fade in staggered.
     property bool shown: true
 
-    // The output this dock belongs to. The list used to be every toplevel on
-    // the machine, so on a dual-head setup the dock on one monitor listed -- and
-    // revealed itself for -- windows living on the other.
     property string screenName: ""
 
     readonly property var windows: {
@@ -29,23 +19,11 @@ RowLayout {
         const out = []
         for (let i = 0; i < all.length; i++) {
             const mon = all[i].monitor
-            // A toplevel Hyprland has not placed yet reports no monitor; show
-            // it rather than dropping it off every dock.
             if (!mon || mon.name === root.screenName) out.push(all[i])
         }
         return out
     }
 
-    // The match keys for each pinned app, worked out once per pin rather than
-    // once per window per recompute.
-    //
-    // This used to call Apps.entryForAppId for every window on every
-    // evaluation, which walks the whole DesktopEntries list. That list churns,
-    // so the lookup intermittently returned null and a window flapped between
-    // being claimed by its pin and getting a pill of its own -- the count
-    // oscillated between three and four. Every flap resized this row, which
-    // resized the dock's surface under the pointer, and the compositor
-    // answered by re-delivering enter and leave.
     readonly property var pinKeys: {
         const out = []
         const pins = DockPins.entries
@@ -70,8 +48,6 @@ RowLayout {
         return false
     }
 
-    // One entry per pill: a pinned app (with however many windows it has), or
-    // a running window whose app is not pinned.
     readonly property var items: {
         const out = []
         const claimed = {}
@@ -137,8 +113,6 @@ RowLayout {
             color: active ? Colors.surfaceContainerHigh : (hovered ? Colors.surfaceContainer : "transparent")
             Behavior on color { ColorAnimation { duration: Appearance.animFast } }
 
-            // A pinned app with nothing open is a launcher, and reads as
-            // available rather than active.
             opacity: root.shown ? (pill.running ? 1 : 0.55) : 0
             Behavior on opacity { Anim {} }
 
@@ -172,9 +146,6 @@ RowLayout {
                 asynchronous: true
             }
 
-            // One dot for running, filled for focused. Several windows get
-            // several dots, up to three, which is the point at which counting
-            // them stops being useful.
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
@@ -194,9 +165,6 @@ RowLayout {
                 }
             }
 
-            // Middle closes, right pins. Both sit below the PressFx, which
-            // takes only the left button, and a MouseArea passes through what
-            // it does not accept.
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.MiddleButton | Qt.RightButton
@@ -213,11 +181,9 @@ RowLayout {
                 id: fx
                 anchors.fill: parent
 
-                // Running: focus it, and cycle if there are several. Not
-                // running: it is a pinned launcher, so start it.
                 onActivated: {
                     if (!pill.running) {
-                        Apps.launchEntry(pill.modelData.entry)
+                        Apps.launch(pill.modelData.entry)
                         return
                     }
                     let next = 0

@@ -16,7 +16,6 @@ PanelWindow {
 
     visible: shown
 
-    // Same treatment as the toasts: pinned to the focused output.
     screen: FocusedScreen.screen
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -38,11 +37,6 @@ PanelWindow {
         function mic(): void { osdWindow.showMic() }
     }
 
-    // Volume and mute now come straight off the Audio service, so the OSD
-    // appears whatever moved them -- a media key, pavucontrol, a game, the
-    // shell's own mixer. It used to run `wpctl get-volume` once per keybind
-    // and scrape stdout, which meant anything else changing the volume showed
-    // nothing at all.
     readonly property real level: {
         if (osdWindow.kind === "brightness") return osdWindow.brightnessLevel
         if (osdWindow.kind === "mic") return Audio.micVolume
@@ -72,8 +66,6 @@ PanelWindow {
         brightnessProc.running = true
     }
 
-    // Nothing should pop up just because the shell started and the bindings
-    // settled for the first time, so changes only count once this is armed.
     property bool armed: false
     Timer { interval: 1500; running: true; onTriggered: osdWindow.armed = true }
 
@@ -86,10 +78,8 @@ PanelWindow {
         function onMicMutedChanged() { osdWindow._auto("mic") }
     }
 
-    // Dragging the shell's own volume slider already shows the value under the
-    // cursor; echoing it in an OSD as well is just noise.
     function _auto(which) {
-        if (UiState.audioOpen) return
+        if (UiState.isOpen("audio")) return
         osdWindow.kind = which
         osdWindow._show()
     }

@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import "../../config"
 import "../../services"
 import "../common"
@@ -12,13 +10,9 @@ ShellPanel {
 
     name: "battery"
 
-    IpcHandler {
-        target: "battery"
-        function toggle(): void { UiState.toggle("battery") }
-        function open(): void { UiState.show("battery") }
-        function close(): void { UiState.hide("battery") }
-    }
+    property bool _wasOpen: false
 
+    ipcTarget: "battery"
 
     PopupCard {
         id: card
@@ -26,21 +20,16 @@ ShellPanel {
         anchors.rightMargin: Appearance.spacingLarge
         readonly property int restY: BarConfig.barHeight + BarConfig.barMargin + Appearance.spacingSmall
         width: 260
-        height: content.implicitHeight + Appearance.spacingNormal * 2
+        height: contentColumn.implicitHeight + Appearance.spacingNormal * 2
 
-        opacity: UiState.batteryOpen ? 1 : 0
-        y: UiState.batteryOpen ? restY : restY - 12
-        scale: UiState.batteryOpen ? 1 : Appearance.popupFromScale
+        shown: UiState.isOpen("battery")
+        y: UiState.isOpen("battery") ? restY : restY - 12
         transformOrigin: Item.TopRight
-        Behavior on opacity { Anim {} }
         Behavior on y { Anim {} }
-        Behavior on scale { PopAnim {} }
         Behavior on height { Anim {} }
 
-        MouseArea { anchors.fill: parent }
-
         ColumnLayout {
-            id: content
+            id: contentColumn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -103,7 +92,11 @@ ShellPanel {
 
                 Connections {
                     target: UiState
-                    function onBatteryOpenChanged() { if (UiState.batteryOpen) fillInAnim.restart() }
+                    function onPanelsChanged() {
+                        const openNow = UiState.isOpen("battery")
+                        if (openNow && !battWindow._wasOpen) fillInAnim.restart()
+                        battWindow._wasOpen = openNow
+                    }
                 }
 
                 Rectangle {
@@ -206,7 +199,6 @@ ShellPanel {
                     }
                 }
 
-                // battery nub
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: body.right

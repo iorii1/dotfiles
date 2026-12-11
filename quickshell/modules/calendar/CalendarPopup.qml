@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import "../../config"
 import "../../services"
 import "../common"
@@ -13,19 +11,12 @@ ShellPanel {
     name: "calendar"
 
     property var viewDate: new Date()
-    // Recomputed on open -- the shell outlives midnight, so a once-evaluated
-    // `today` would keep highlighting yesterday until quickshell restarted.
     property date today: new Date()
     property var gridCells: buildGrid()
 
     onVisibleChanged: if (visible) { today = new Date(); gridCells = buildGrid() }
 
-    IpcHandler {
-        target: "calendar"
-        function toggle(): void { UiState.toggle("calendar") }
-        function open(): void { UiState.show("calendar") }
-        function close(): void { UiState.hide("calendar") }
-    }
+    ipcTarget: "calendar"
 
     onViewDateChanged: gridCells = buildGrid()
 
@@ -65,15 +56,10 @@ ShellPanel {
         width: 320
         height: layout.implicitHeight + Appearance.spacingNormal * 2
 
-        opacity: UiState.calendarOpen ? 1 : 0
-        y: UiState.calendarOpen ? restY : restY - 12
-        scale: UiState.calendarOpen ? 1 : Appearance.popupFromScale
+        shown: UiState.isOpen("calendar")
+        y: UiState.isOpen("calendar") ? restY : restY - 12
         transformOrigin: Item.Top
-        Behavior on opacity { Anim {} }
         Behavior on y { Anim {} }
-        Behavior on scale { PopAnim {} }
-
-        MouseArea { anchors.fill: parent }
 
         ColumnLayout {
             id: layout
@@ -349,8 +335,6 @@ ShellPanel {
                         PopIn {
                             id: cellEntranceAnim
                             target: dayCell
-                            // Diagonal wave: a cell's distance from the top-left
-                            // corner of the grid, not its raw index.
                             delay: Appearance.staggerDelay(dayCell.index % 7 + Math.floor(dayCell.index / 7))
                             fromScale: 0.4
                         }

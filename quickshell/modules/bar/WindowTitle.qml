@@ -3,8 +3,6 @@ import Quickshell.Hyprland
 import "../../config"
 import "../common"
 
-// What you are focused on. The bar had twelve modules and none of them said
-// which window had focus.
 Item {
     id: root
 
@@ -13,7 +11,6 @@ Item {
     readonly property string appId: (root.toplevel && root.toplevel.wayland)
         ? (root.toplevel.wayland.appId || "") : ""
 
-    // Collapses to nothing on an empty workspace rather than leaving a gap.
     implicitWidth: root.title !== "" ? Math.min(row.implicitWidth, root.maxWidth) : 0
     implicitHeight: 20
 

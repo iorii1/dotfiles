@@ -29,11 +29,6 @@ Item {
                 width: 18
                 height: 18
 
-                // A `NumberAnimation on opacity` value source here fought the
-                // `opacity: 0` next to it. Started explicitly instead, which is
-                // what PopIn does everywhere else -- and only opacity moves,
-                // because `scale` below carries a binding that animating would
-                // tear down for good.
                 opacity: 0
                 Component.onCompleted: fadeIn.start()
                 NumberAnimation {
@@ -55,9 +50,6 @@ Item {
                     asynchronous: true
                 }
 
-                // The menu opens below the item, in the coordinate space of a
-                // full-screen layer surface -- which is the screen, because the
-                // bar spans it and every overlay is anchored to all four edges.
                 function openMenu() {
                     if (!trayItem.modelData.hasMenu) return
                     const p = trayItem.mapToItem(null, 0, trayItem.height)
@@ -69,15 +61,11 @@ Item {
                     anchors.fill: parent
                     anchors.margins: -4
 
-                    // An item that says onlyMenu has no activate action at all,
-                    // so left-clicking it used to do precisely nothing.
                     onActivated: {
                         if (trayItem.modelData.onlyMenu) trayItem.openMenu()
                         else trayItem.modelData.activate()
                     }
 
-                    // SNI items can take scroll -- volume applets and the like
-                    // use it. This was never forwarded.
                     onWheel: (wheel) => {
                         const dx = wheel.angleDelta.x
                         const dy = wheel.angleDelta.y
@@ -95,8 +83,6 @@ Item {
                             trayItem.modelData.secondaryActivate()
                             return
                         }
-                        // The real menu, where there is one. secondaryActivate
-                        // is a fallback an item may implement, not its menu.
                         if (trayItem.modelData.hasMenu) trayItem.openMenu()
                         else trayItem.modelData.secondaryActivate()
                     }

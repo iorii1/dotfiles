@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import "../../config"
 import "../../services"
 import "../common"
@@ -15,22 +13,9 @@ ShellPanel {
     property string query: ""
     property var results: Search.results(query)
 
-    // The selection is *not* a binding on currentIndex.
-    //
-    // It used to be `currentIndex: 0` on the ListView, which the first
-    // incrementCurrentIndex() from an arrow key destroyed for good -- and
-    // nothing reset it as the query changed. So after one arrow press the
-    // highlight stopped tracking what you were typing, the list re-filtered
-    // underneath a stale index, and Return launched whatever had drifted into
-    // that row. Resetting it explicitly on every query change is the fix.
     onQueryChanged: resultsList.currentIndex = 0
 
-    IpcHandler {
-        target: "launcher"
-        function toggle(): void { UiState.toggle("launcher") }
-        function open(): void { UiState.show("launcher") }
-        function close(): void { UiState.hide("launcher") }
-    }
+    ipcTarget: "launcher"
 
     onOpenChanged: {
         if (open) {
@@ -50,7 +35,6 @@ ShellPanel {
         if (i >= 0 && i < results.length) _launch(results[i])
     }
 
-    // Wraps, so Up from the top lands on the last result rather than sticking.
     function _step(delta) {
         const n = launcherWindow.results.length
         if (n === 0) return
@@ -64,12 +48,7 @@ ShellPanel {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.28
 
-        opacity: launcherWindow.open ? 1 : 0
-        scale: launcherWindow.open ? 1 : Appearance.popupFromScale
-        Behavior on opacity { Anim {} }
-        Behavior on scale { PopAnim {} }
-
-        MouseArea { anchors.fill: parent }
+        shown: launcherWindow.open
 
         ColumnLayout {
             anchors.fill: parent

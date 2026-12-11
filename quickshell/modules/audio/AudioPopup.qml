@@ -1,20 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import "../../config"
 import "../../services"
 import "../common"
 
-// The mixer: output level, microphone level, the devices to route them
-// through, and a row per app that is currently making sound.
 ShellPanel {
     id: audioWindow
 
     name: "audio"
 
-    // Which device list is open, if any. Only one at a time -- two long lists
-    // open at once would push the mixer off the bottom of the screen.
     property string openSelect: ""
 
     function _expand(which) {
@@ -23,12 +18,7 @@ ShellPanel {
 
     onOpenChanged: if (!open) audioWindow.openSelect = ""
 
-    IpcHandler {
-        target: "audio"
-        function toggle(): void { UiState.toggle("audio") }
-        function open(): void { UiState.show("audio") }
-        function close(): void { UiState.hide("audio") }
-    }
+    ipcTarget: "audio"
 
     PopupCard {
         id: card
@@ -36,28 +26,21 @@ ShellPanel {
         anchors.rightMargin: Appearance.spacingLarge
         readonly property int restY: BarConfig.barHeight + BarConfig.barMargin + Appearance.spacingSmall
         width: 320
-        height: content.implicitHeight + Appearance.spacingNormal * 2
+        height: contentColumn.implicitHeight + Appearance.spacingNormal * 2
 
-        opacity: UiState.audioOpen ? 1 : 0
-        y: UiState.audioOpen ? restY : restY - 12
-        scale: UiState.audioOpen ? 1 : Appearance.popupFromScale
+        shown: UiState.isOpen("audio")
+        y: UiState.isOpen("audio") ? restY : restY - 12
         transformOrigin: Item.TopRight
-        Behavior on opacity { Anim {} }
         Behavior on y { Anim {} }
-        Behavior on scale { PopAnim {} }
         Behavior on height { Anim {} }
 
-        MouseArea { anchors.fill: parent }
-
         ColumnLayout {
-            id: content
+            id: contentColumn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: Appearance.spacingNormal
             spacing: Appearance.spacingNormal
-
-            // ---- Output ----------------------------------------------------
 
             RowLayout {
                 Layout.fillWidth: true
@@ -93,8 +76,6 @@ ShellPanel {
                     font.pixelSize: Appearance.fontSizeSmall
                 }
             }
-
-            // ---- Input -----------------------------------------------------
 
             RowLayout {
                 Layout.fillWidth: true
@@ -132,12 +113,6 @@ ShellPanel {
                 }
             }
 
-            // ---- Devices ---------------------------------------------------
-            //
-            // Collapsed to one row each. Listing every device inline was fine
-            // with a laptop's single sink and single source, and a wall of rows
-            // the moment a dock or a headset adds more.
-
             Rectangle {
                 Layout.fillWidth: true
                 height: 1
@@ -174,8 +149,6 @@ ShellPanel {
                     audioWindow.openSelect = ""
                 }
             }
-
-            // ---- Per-app ---------------------------------------------------
 
             Rectangle {
                 Layout.fillWidth: true

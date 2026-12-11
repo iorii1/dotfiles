@@ -2,23 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import "../../config"
 
-// A collapsible picker: one row showing what is selected, which opens into the
-// list when there is more than one thing to choose from.
-//
-// Inline rather than a floating menu on purpose. PopupCard sets `clip: true`,
-// so an overlay extending past the card would be cut off at its edge; growing
-// the card instead lets its `Behavior on height` animate the whole thing open.
-//
-// The model holds whatever the caller has -- PipeWire nodes, strings, objects
-// -- and the callbacks say how to render and compare them:
-//
-//     Select {
-//         label: "Output"
-//         model: Audio.sinks
-//         textFor:   (item) => Audio.deviceName(item)
-//         isCurrent: (item) => Audio.sink === item
-//         onPicked:  (item) => Audio.setDefaultSink(item)
-//     }
 Item {
     id: root
 
@@ -29,8 +12,6 @@ Item {
     property var textFor: (item) => String(item)
     property var isCurrent: (item) => false
 
-    // Owned by the caller, so a panel holding several of these can keep only
-    // one open at a time.
     property bool expanded: false
 
     signal picked(var item)
@@ -38,8 +19,6 @@ Item {
 
     readonly property int count: root.model ? root.model.length : 0
 
-    // Nothing to choose between: still shows what is selected, but there is no
-    // point opening a list of one.
     readonly property bool expandable: root.count > 1
     readonly property bool listOpen: root.expanded && root.expandable
 
@@ -54,13 +33,6 @@ Item {
 
     readonly property int headerHeight: 30
 
-    // Computed rather than taken from `column.implicitHeight`.
-    //
-    // A Column counts a child's height when it is created, but does not
-    // recompute its own implicitHeight when that child's height changes later.
-    // Measured: with the list open the wrapper below was correctly 86 high and
-    // the Column still reported 30. Deriving it here is exact, and gives one
-    // place to animate.
     implicitHeight: root.headerHeight
         + (root.listOpen ? column.spacing + list.implicitHeight : 0)
     Behavior on implicitHeight { Anim {} }
@@ -69,8 +41,6 @@ Item {
         id: column
         width: parent.width
         spacing: 2
-
-        // ---- The row that is always visible -----------------------------
 
         Item {
             width: parent.width
@@ -123,8 +93,6 @@ Item {
                     elide: Text.ElideLeft
                 }
 
-                // Turning the chevron rather than swapping the glyph keeps it
-                // on the shell's motion tokens.
                 Text {
                     visible: root.expandable
                     text: ""
@@ -146,16 +114,6 @@ Item {
                 onActivated: root.expandRequested()
             }
         }
-
-        // ---- The list ----------------------------------------------------
-        //
-        // A clipping wrapper whose height animates, rather than toggling the
-        // Column's `visible`. Visibility propagates in Qt: every child of an
-        // invisible Column reports visible == false, so the Column measures 0
-        // -- and it does not reliably recompute when shown again. Measured: it
-        // stayed 0 high with its three rows already inside it. Keeping the
-        // Column visible and clipping it to nothing sidesteps that, and slides
-        // open instead of popping.
 
         Item {
             width: parent.width

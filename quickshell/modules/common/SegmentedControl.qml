@@ -18,9 +18,6 @@ Item {
         return 0
     }
 
-    // One tab stop for the whole control, with Left/Right moving between the
-    // segments inside it -- tabbing through every segment individually would
-    // make a three-option control cost three tab presses to get past.
     activeFocusOnTab: root.segCount > 0
 
     function _step(delta) {
@@ -46,16 +43,11 @@ Item {
         color: Colors.alpha(Colors.surfaceContainerHigh, Appearance.layerOpacity)
     }
 
-    Rectangle {
+    FocusRing {
         anchors.fill: parent
         radius: Appearance.radiusNormal
-        color: "transparent"
-        border.width: 2
-        border.color: Colors.primary
-        opacity: root.activeFocus ? 1 : 0
-        visible: opacity > 0
+        active: root.activeFocus
         z: 1
-        Behavior on opacity { Anim { duration: Appearance.animFast } }
     }
 
     Rectangle {

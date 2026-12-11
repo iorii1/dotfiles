@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import "../../config"
 import "../../services"
 import "../common"
@@ -12,17 +10,9 @@ ShellPanel {
 
     name: "bluetooth"
 
-    // Discovery is bracketed by the popup being open, like the wifi scan: BlueZ
-    // only populates unpaired devices while it is running, and leaving the radio
-    // scanning in the background costs power for nothing.
     onOpenChanged: open ? Bluetooth.startScan() : Bluetooth.stopScan()
 
-    IpcHandler {
-        target: "bluetooth"
-        function toggle(): void { UiState.toggle("bluetooth") }
-        function open(): void { UiState.show("bluetooth") }
-        function close(): void { UiState.hide("bluetooth") }
-    }
+    ipcTarget: "bluetooth"
 
     PopupCard {
         id: card
@@ -30,21 +20,16 @@ ShellPanel {
         anchors.rightMargin: Appearance.spacingLarge
         readonly property int restY: BarConfig.barHeight + BarConfig.barMargin + Appearance.spacingSmall
         width: 300
-        height: content.implicitHeight + Appearance.spacingNormal * 2
+        height: contentColumn.implicitHeight + Appearance.spacingNormal * 2
 
-        opacity: UiState.bluetoothOpen ? 1 : 0
-        y: UiState.bluetoothOpen ? restY : restY - 12
-        scale: UiState.bluetoothOpen ? 1 : Appearance.popupFromScale
+        shown: UiState.isOpen("bluetooth")
+        y: UiState.isOpen("bluetooth") ? restY : restY - 12
         transformOrigin: Item.TopRight
-        Behavior on opacity { Anim {} }
         Behavior on y { Anim {} }
-        Behavior on scale { PopAnim {} }
         Behavior on height { Anim {} }
 
-        MouseArea { anchors.fill: parent }
-
         ColumnLayout {
-            id: content
+            id: contentColumn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -56,7 +41,7 @@ ShellPanel {
                 icon: ""
                 label: "Bluetooth"
                 checked: Bluetooth.powered
-                active: UiState.bluetoothOpen
+                active: UiState.isOpen("bluetooth")
                 entranceDelay: 0
                 expandable: false
                 pulsing: Bluetooth.refreshing

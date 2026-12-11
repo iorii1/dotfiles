@@ -2,8 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import "../../config"
 import "../../services"
@@ -14,7 +12,6 @@ ShellPanel {
 
     name: "mediaPopup"
 
-    // Only one player list at a time, and it shuts with the popup.
     property bool playerListOpen: false
     onOpenChanged: if (!open) popupWindow.playerListOpen = false
 
@@ -24,12 +21,7 @@ ShellPanel {
 
     property real displayPosition: 0
 
-    IpcHandler {
-        target: "media"
-        function toggle(): void { UiState.toggle("mediaPopup") }
-        function open(): void { UiState.show("mediaPopup") }
-        function close(): void { UiState.hide("mediaPopup") }
-    }
+    ipcTarget: "media"
 
     onVisibleChanged: if (visible && player) displayPosition = player.position
 
@@ -60,15 +52,10 @@ ShellPanel {
         width: 300
         height: layout.implicitHeight + Appearance.spacingNormal * 2
 
-        opacity: UiState.mediaPopupOpen ? 1 : 0
-        y: UiState.mediaPopupOpen ? restY : restY - 12
-        scale: UiState.mediaPopupOpen ? 1 : Appearance.popupFromScale
+        shown: UiState.isOpen("mediaPopup")
+        y: UiState.isOpen("mediaPopup") ? restY : restY - 12
         transformOrigin: Item.TopLeft
-        Behavior on opacity { Anim {} }
         Behavior on y { Anim {} }
-        Behavior on scale { PopAnim {} }
-
-        MouseArea { anchors.fill: parent }
 
         ColumnLayout {
             id: layout
@@ -78,10 +65,6 @@ ShellPanel {
             anchors.margins: Appearance.spacingNormal
             spacing: Appearance.spacingNormal
 
-            // --- Which player ------------------------------------------------
-            //
-            // Only worth a row when more than one thing is registered on the
-            // bus; with a single player it would just restate the obvious.
             Select {
                 Layout.fillWidth: true
                 visible: Media.hasChoice
@@ -98,7 +81,6 @@ ShellPanel {
                 }
             }
 
-            // --- Vinyl disc -------------------------------------------------
             Item {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: 168
@@ -216,7 +198,6 @@ ShellPanel {
                 }
             }
 
-            // --- Title / artist ---------------------------------------------
             Item {
                 id: titleClip
                 Layout.fillWidth: true
@@ -282,7 +263,6 @@ ShellPanel {
                 visible: !!popupWindow.player
             }
 
-            // --- Progress ----------------------------------------------------
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
@@ -318,7 +298,6 @@ ShellPanel {
                 }
             }
 
-            // --- Controls ------------------------------------------------
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: Appearance.spacingLarge

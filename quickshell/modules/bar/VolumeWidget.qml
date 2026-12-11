@@ -3,8 +3,6 @@ import "../../config"
 import "../../services"
 import "../common"
 
-// Volume: the speaker glyph plus the level. Scroll to adjust, click for the
-// mixer, middle-click to mute.
 Item {
     id: root
     implicitWidth: rowLayout.implicitWidth
@@ -44,9 +42,6 @@ Item {
             Behavior on color { ColorAnimation { duration: Appearance.animFast } }
         }
 
-        // Inside the Row, so it contributes to implicitWidth. Anchored outside
-        // the item it would overlap whatever sits next in the bar and reserve
-        // no space for itself.
         Text {
             anchors.verticalCenter: parent.verticalCenter
             visible: Audio.micMuted
@@ -57,9 +52,6 @@ Item {
         }
     }
 
-    // Below the PressFx and accepting only the middle button: a MouseArea
-    // passes through buttons it does not accept, so left clicks and the wheel
-    // still reach the PressFx stacked above this.
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.MiddleButton
@@ -72,8 +64,6 @@ Item {
         anchors.margins: -4
         onActivated: UiState.toggle("audio")
 
-        // Matches the 5% the XF86Audio keys use, so scrolling and the keys land
-        // on the same values rather than drifting apart.
         onWheel: (wheel) => {
             Audio.stepVolume(wheel.angleDelta.y > 0 ? 0.05 : -0.05)
             wheel.accepted = true

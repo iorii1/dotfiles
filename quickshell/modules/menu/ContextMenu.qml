@@ -5,16 +5,9 @@ import "../../config"
 import "../../services"
 import "../common"
 
-// Renders whatever Menu is holding, at the point it was asked for.
-//
-// Built from QsMenuOpener rather than StatusNotifierItem.display(), which
-// would hand the job to Qt and produce a menu that looks like nothing else in
-// this shell. Doing it here means it is a PopupCard like every other surface.
 ShellPanel {
     id: menuWindow
 
-    // Driven by the service, not by UiState: a context menu is opened by a
-    // gesture on something else, not toggled.
     open: Menu.open
     onDismissed: Menu.hide()
     onEscapePressed: Menu.hide()
@@ -30,20 +23,13 @@ ShellPanel {
         height: column.implicitHeight + Appearance.spacingSmall * 2
         elevation: 2
 
-        // Kept on screen: a tray icon near the right edge would otherwise open
-        // a menu that runs off it.
         x: Math.max(Appearance.spacingSmall,
              Math.min(Menu.anchorX, menuWindow.width - card.width - Appearance.spacingSmall))
         y: Math.max(Appearance.spacingSmall,
              Math.min(Menu.anchorY, menuWindow.height - card.height - Appearance.spacingSmall))
 
-        opacity: Menu.open ? 1 : 0
-        scale: Menu.open ? 1 : Appearance.popupFromScale
+        shown: Menu.open
         transformOrigin: Item.TopLeft
-        Behavior on opacity { Anim { duration: Appearance.animFast } }
-        Behavior on scale { PopAnim { duration: Appearance.animFast } }
-
-        MouseArea { anchors.fill: parent }
 
         ColumnLayout {
             id: column
@@ -77,8 +63,6 @@ ShellPanel {
         }
     }
 
-    // The card is sized to its longest label; measuring them needs a Text that
-    // is never drawn.
     property real widest: 0
 
     TextMetrics {
@@ -100,7 +84,6 @@ ShellPanel {
         for (let i = 0; i < items.length; i++) {
             if (items[i].isSeparator) continue
             metrics.text = items[i].text || ""
-            // icon, label, submenu arrow
             w = Math.max(w, metrics.width + 52)
         }
         menuWindow.widest = w

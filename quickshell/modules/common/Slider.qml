@@ -9,8 +9,6 @@ Item {
     property color accentColor: Colors.primary
     signal moved(real value)
 
-    // Arrow-key step. Home/End jump to the ends, PageUp/PageDown take a
-    // coarser bite -- the same vocabulary a scrollbar uses.
     property real stepSize: 0.05
     property real pageSize: 0.2
 
@@ -51,19 +49,12 @@ Item {
         Behavior on scale { PopAnim { duration: Appearance.animFast; easing.overshoot: Appearance.overshootPop } }
         Behavior on x { enabled: !root.dragging; Anim { duration: Appearance.animFast } }
 
-        // Rings the handle rather than the whole track, so a focused slider
-        // reads as "this thumb will move" instead of "this row is selected".
-        Rectangle {
+        FocusRing {
             anchors.centerIn: parent
             width: parent.width + 8
             height: parent.height + 8
             radius: width / 2
-            color: "transparent"
-            border.width: 2
-            border.color: Colors.primary
-            opacity: ma.activeFocus ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { Anim { duration: Appearance.animFast } }
+            active: ma.activeFocus
         }
     }
 

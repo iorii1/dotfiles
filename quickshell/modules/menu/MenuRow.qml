@@ -4,12 +4,6 @@ import Quickshell
 import "../../config"
 import "../common"
 
-// One entry: a separator, a leaf, or a submenu that expands in place.
-//
-// Submenus expand inline rather than flying out sideways. A flyout has to
-// decide which side of the screen it fits on and chase the pointer across a
-// gap; inline is the same interaction the rest of this shell already uses
-// (Select, ToggleRow) and cannot land off-screen.
 Item {
     id: root
 
@@ -33,7 +27,6 @@ Item {
         width: parent.width
         spacing: 1
 
-        // ---- Separator ---------------------------------------------------
         Item {
             width: parent.width
             visible: root.separator
@@ -48,7 +41,6 @@ Item {
             }
         }
 
-        // ---- The entry itself ---------------------------------------------
         Item {
             width: parent.width
             visible: !root.separator
@@ -77,7 +69,6 @@ Item {
                 spacing: Appearance.spacingSmall
                 opacity: (root.entry && root.entry.enabled) ? 1 : 0.4
 
-                // Checkbox, radio, or the entry's own icon -- never two at once.
                 Item {
                     Layout.preferredWidth: 16
                     Layout.preferredHeight: 16
@@ -134,18 +125,12 @@ Item {
                         root.expanded = !root.expanded
                         return
                     }
-                    // DBusMenu wants to know the menu was opened before an item
-                    // is triggered; some apps build their menu lazily on it.
                     root.entry.triggered()
                     root.chosen()
                 }
             }
         }
 
-        // ---- Submenu -------------------------------------------------------
-        //
-        // The opener is only given a handle once expanded, so a menu with
-        // several submenus does not fetch all of them up front.
         Item {
             width: parent.width
             clip: true
@@ -165,11 +150,6 @@ Item {
                 Repeater {
                     model: subOpener.children
 
-                    // A Loader, because QML refuses to let a component
-                    // instantiate itself directly -- "MenuRow is instantiated
-                    // recursively" is a load-time error, not a runtime one, so
-                    // it takes the whole shell down. Naming the file as a
-                    // string defers resolution past that check.
                     Loader {
                         id: subRow
                         required property var modelData
