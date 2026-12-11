@@ -1,25 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import "../../config"
 import "../../services"
 import "../common"
 
-// Wi-Fi: the master toggle, the networks in range, and -- new -- somewhere to
-// type a passphrase. This panel used to be focusable: false, so even if it had
-// had a password field nothing could have been typed into it.
 ShellPanel {
     id: netWindow
 
     name: "network"
 
-    IpcHandler {
-        target: "network"
-        function toggle(): void { UiState.toggle("network") }
-        function open(): void { UiState.show("network") }
-        function close(): void { UiState.hide("network") }
-    }
+    ipcTarget: "network"
 
     onVisibleChanged: visible ? Network.scan() : Network.stopScan()
     onOpenChanged: if (!open) Network.cancelPassword()
@@ -32,16 +23,11 @@ ShellPanel {
         width: 320
         height: content.implicitHeight + Appearance.spacingNormal * 2
 
-        opacity: UiState.networkOpen ? 1 : 0
-        y: UiState.networkOpen ? restY : restY - 12
-        scale: UiState.networkOpen ? 1 : Appearance.popupFromScale
+        shown: UiState.isOpen("network")
+        y: UiState.isOpen("network") ? restY : restY - 12
         transformOrigin: Item.TopRight
-        Behavior on opacity { Anim {} }
         Behavior on y { Anim {} }
-        Behavior on scale { PopAnim {} }
         Behavior on height { Anim {} }
-
-        MouseArea { anchors.fill: parent }
 
         ColumnLayout {
             id: content
@@ -56,22 +42,19 @@ ShellPanel {
                 icon: ""
                 label: Network.connected ? Network.ssid : "Wi-Fi"
                 checked: Network.wifiEnabled
-                active: UiState.networkOpen
+                active: UiState.isOpen("network")
                 entranceDelay: 0
                 expandable: false
                 pulsing: Network.scanning
                 onToggleRequested: Network.toggleWifi()
             }
 
-            // Only worth a line when there is a cable in the socket.
             RowLayout {
                 Layout.fillWidth: true
                 visible: Network.wiredHasLink
                 spacing: Appearance.spacingSmall
 
                 Text {
-                    // sitemap; the usual ethernet glyphs (U+F6FF, U+E12C)
-                    // are not in JetBrainsMono Nerd Font.
                     text: ""
                     color: Network.wiredConnected ? Colors.primary : Colors.textSecondary
                     font.family: Appearance.fontFamilyIcons
@@ -98,8 +81,6 @@ ShellPanel {
                 Repeater {
                     model: Network.networks
 
-                    // Row plus, for exactly one network at a time, the password
-                    // field underneath it.
                     Column {
                         id: netEntry
                         required property var modelData
@@ -163,8 +144,6 @@ ShellPanel {
                                     font.pixelSize: Appearance.fontSizeSmall
                                 }
 
-                                // Saved-but-not-current networks can be
-                                // forgotten; the live one can be dropped.
                                 Text {
                                     visible: netFx.containsMouse && netEntry.isConnected
                                     text: "disconnect"
@@ -215,7 +194,6 @@ ShellPanel {
                             }
                         }
 
-                        // Revealed by NM answering NoSecrets for this network.
                         Item {
                             width: parent.width
                             visible: netEntry.wantsPassword

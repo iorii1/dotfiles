@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import "../../config"
 import "../../services"
 import "../common"
@@ -24,7 +22,7 @@ ShellPanel {
     readonly property var widgets: [
         { key: "showWorkspaces", label: "Workspaces", icon: "" },
         { key: "showWindowTitle", label: "Window title", icon: "" },
-        { key: "showTaskbar", label: "Dock", icon: "" },
+        { key: "showDock", label: "Dock", icon: "" },
         { key: "showCava", label: "Audio visualizer", icon: "" },
         { key: "showMedia", label: "Media", icon: "" },
         { key: "showNotifications", label: "Notification bell", icon: "" },
@@ -39,16 +37,8 @@ ShellPanel {
         { key: "showPower", label: "Power button", icon: "" }
     ]
 
-    IpcHandler {
-        target: "settings"
-        function toggle(): void { UiState.toggle("settings") }
-        function open(): void { UiState.show("settings") }
-        function close(): void { UiState.hide("settings") }
-    }
+    ipcTarget: "settings"
 
-    // Slider and Toggle both write their own value imperatively on interaction,
-    // which tears down any incoming binding -- so control state is pushed back
-    // in explicitly whenever the values change from elsewhere (e.g. Reset).
     function syncControls() {
         for (let i = 0; i < sliderRepeater.count; i++) {
             const item = sliderRepeater.itemAt(i)
@@ -69,15 +59,10 @@ ShellPanel {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.12
 
-        opacity: UiState.settingsOpen ? 1 : 0
-        scale: UiState.settingsOpen ? 1 : Appearance.popupFromScale
-        Behavior on opacity { Anim {} }
-        Behavior on scale { PopAnim {} }
+        shown: UiState.isOpen("settings")
         Behavior on height { Anim {} }
 
-        MouseArea { anchors.fill: parent }
-
-        focus: UiState.settingsOpen
+        focus: UiState.isOpen("settings")
 
         ColumnLayout {
             id: layout

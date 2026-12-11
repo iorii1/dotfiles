@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import "../../config"
 import "../../services"
 import "../common"
@@ -12,17 +10,11 @@ ShellPanel {
 
     name: "notificationCenter"
 
-    // Which app's group is expanded, if any. One at a time.
     property string expandedApp: ""
 
     onOpenChanged: if (open) { list.currentIndex = 0; centerWindow.expandedApp = "" }
 
-    IpcHandler {
-        target: "notifications"
-        function toggle(): void { UiState.toggle("notificationCenter") }
-        function open(): void { UiState.show("notificationCenter") }
-        function close(): void { UiState.hide("notificationCenter") }
-    }
+    ipcTarget: "notifications"
 
     PopupCard {
         id: card
@@ -32,16 +24,11 @@ ShellPanel {
         width: 380
         height: Math.min(520, 76 + Math.max(list.contentHeight, empty.implicitHeight))
 
-        opacity: UiState.notificationCenterOpen ? 1 : 0
-        y: UiState.notificationCenterOpen ? restY : restY - 12
-        scale: UiState.notificationCenterOpen ? 1 : Appearance.popupFromScale
+        shown: UiState.isOpen("notificationCenter")
+        y: UiState.isOpen("notificationCenter") ? restY : restY - 12
         transformOrigin: Item.TopRight
-        Behavior on opacity { Anim {} }
         Behavior on y { Anim {} }
-        Behavior on scale { PopAnim {} }
         Behavior on height { Anim {} }
-
-        MouseArea { anchors.fill: parent }
 
         ColumnLayout {
             anchors.fill: parent
@@ -160,9 +147,6 @@ ShellPanel {
                 model: Notifications.history
                 spacing: 4
 
-                // Up/Down walk the history; Delete and Backspace dismiss the
-                // row under the cursor, which is the whole interaction this
-                // list offers by pointer too.
                 focus: true
                 currentIndex: 0
                 highlightMoveDuration: Appearance.animFast
@@ -193,9 +177,6 @@ ShellPanel {
 
                     readonly property color accent: row.modelData.urgency === 2 ? Colors.error : Colors.primary
 
-                    // Consecutive rows from one app collapse into the newest,
-                    // which carries the count. Ten messages from one chat were
-                    // ten full cards.
                     readonly property int runLength: Notifications.runLength(row.index)
                     readonly property bool continuation: Notifications.isContinuation(row.index)
                     readonly property bool grouped: row.runLength > 1
@@ -204,7 +185,6 @@ ShellPanel {
                     visible: !row.continuation || row.groupOpen
                     height: visible ? rowContent.implicitHeight + Appearance.spacingSmall * 2 : 0
 
-                    // Parsed once per row rather than per action pill.
                     readonly property var actions: {
                         try {
                             return JSON.parse(row.modelData.actionsJson || "[]")
@@ -213,10 +193,6 @@ ShellPanel {
                         }
                     }
 
-                    // freedesktop convention: the action identified as
-                    // "default" is what activating the notification itself
-                    // means. It is not shown as a pill -- clicking the row is
-                    // how you invoke it.
                     readonly property var defaultAction: {
                         for (let i = 0; i < row.actions.length; i++) {
                             if (row.actions[i].id === "default") return row.actions[i]
@@ -279,8 +255,6 @@ ShellPanel {
                                     Text {
                                         id: countLabel
                                         anchors.centerIn: parent
-                                        // runLength counts the header row too, and it is
-                                        // the one already on screen.
                                         text: row.groupOpen ? "collapse" : (row.runLength - 1) + " more"
                                         color: Colors.textPrimary
                                         font.family: Appearance.fontFamily
@@ -330,9 +304,6 @@ ShellPanel {
                                 elide: Text.ElideRight
                             }
 
-                            // Actions used to exist only on the live toast, so
-                            // once one timed out its buttons were gone for good
-                            // even though the notification was still alive.
                             Flow {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 2
@@ -391,8 +362,6 @@ ShellPanel {
                             }
                         }
 
-                        // Silence this app specifically. DND was the only
-                        // control before, and it is all-or-nothing.
                         Text {
                             Layout.alignment: Qt.AlignTop
                             visible: itemFx.containsMouse || Notifications.isMuted(row.modelData.appName)
@@ -434,11 +403,6 @@ ShellPanel {
                         }
                     }
 
-                    // Behind rowContent (z: -1), so the action pills, the reply
-                    // field, the mute bell and the dismiss X all get their
-                    // clicks first and this only sees the empty space around
-                    // them. It was hover-only before, which meant clicking a
-                    // notification to open the app that sent it did nothing.
                     MouseArea {
                         id: itemFx
                         anchors.fill: parent

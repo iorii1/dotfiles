@@ -6,21 +6,12 @@ import "../../config"
 import "../../services"
 import "../common"
 
-// The shell's own authentication prompt.
-//
-// autostart.lua used to launch /usr/lib/xfce-polkit/xfce-polkit, so every
-// `pkexec` or "Authentication is required…" dialog arrived as a stock GTK box
-// in the middle of an otherwise Material You desktop -- unthemed, and the only
-// part of the session that never followed the wallpaper.
 ShellPanel {
     id: polkitWindow
 
-    // Driven by polkit rather than by UiState: this is not a panel the user
-    // opens, so it has no name and no IPC handler.
     readonly property var flow: agent.flow
     open: !!polkitWindow.flow && !polkitWindow.flow.isCompleted
 
-    // An auth prompt is the one thing entitled to take over the screen.
     onOpenChanged: {
         if (!open) return
         UiState.hideAll()
@@ -46,11 +37,8 @@ ShellPanel {
         if (polkitWindow.flow) polkitWindow.flow.cancelAuthenticationRequest()
     }
 
-    // Escape cancels the request properly rather than just hiding the window,
-    // which would leave the caller waiting forever.
     onEscapePressed: polkitWindow._cancel()
 
-    // Same for clicking away, and for the focus grab being cleared.
     onDismissed: polkitWindow._cancel()
 
     PopupCard {
@@ -60,13 +48,8 @@ ShellPanel {
         height: content.implicitHeight + Appearance.spacingLarge * 2
         elevation: 2
 
-        opacity: polkitWindow.open ? 1 : 0
-        scale: polkitWindow.open ? 1 : Appearance.popupFromScale
-        Behavior on opacity { Anim {} }
-        Behavior on scale { PopAnim {} }
+        shown: polkitWindow.open
         Behavior on height { Anim {} }
-
-        MouseArea { anchors.fill: parent }
 
         ColumnLayout {
             id: content
@@ -95,8 +78,6 @@ ShellPanel {
                             ? "image://icon/" + polkitWindow.flow.iconName : ""
                     }
 
-                    // Not every action carries an icon name, and not every icon
-                    // name resolves in the current theme.
                     Text {
                         anchors.centerIn: parent
                         visible: !actionIcon.visible
@@ -146,8 +127,6 @@ ShellPanel {
                 onCancelled: polkitWindow._cancel()
             }
 
-            // Where polkit reports "Authentication failure" and the retries it
-            // is willing to give you.
             Text {
                 Layout.fillWidth: true
                 visible: text !== ""

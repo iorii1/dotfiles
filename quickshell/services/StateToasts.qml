@@ -2,22 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Toasts for state the shell knows about but never told you: the charger going
-// in or out, do-not-disturb flipping, the default audio device changing, caps
-// lock.
-//
-// These go through notify-send rather than straight into the Notifications
-// service so they behave like any other notification -- they land in history,
-// respect do-not-disturb, and can be muted per-app like anything else.
-//
-// Not a singleton: it has no public API and nothing would ever reference it,
-// and a singleton nothing references is never created. shell.qml instantiates
-// it instead.
-//
-// Everything here is armed on a delay. Without it every one of these fires
-// once at startup, when the bindings settle for the first time, and you get a
-// fistful of toasts on login telling you the state has "changed" to what it
-// already was.
 Scope {
     id: root
 
@@ -27,11 +11,6 @@ Scope {
         interval: 4000
         running: true
         onTriggered: {
-            // Seed the "what was it before" values at the moment of arming.
-            // The Connections below are disabled until then, so they miss the
-            // signal that fires as the services first settle -- which left
-            // these empty and made the first real change look like the initial
-            // one, and get swallowed.
             root._lastSink = Audio.deviceName(Audio.sink)
             root._lastSource = Audio.deviceName(Audio.source)
             root.armed = true
@@ -46,7 +25,7 @@ Scope {
 
     Process { id: notifyProc }
 
-    // ---- Power -------------------------------------------------------------
+    property int _lastBatteryBand: -1
 
     Connections {
         target: Battery
@@ -60,15 +39,6 @@ Scope {
                 Math.round(Battery.percent) + "%"
                     + (Battery.timeText ? " — " + Battery.timeText : ""))
         }
-    }
-
-    // A low battery is worth saying once per threshold crossed, not every time
-    // the percentage ticks down inside the same band.
-    property int _lastBatteryBand: -1
-
-    Connections {
-        target: Battery
-        enabled: root.armed
 
         function onPercentChanged() {
             if (!Battery.present || Battery.charging) { root._lastBatteryBand = -1; return }
@@ -85,8 +55,6 @@ Scope {
         }
     }
 
-    // ---- Notifications -----------------------------------------------------
-
     Connections {
         target: Notifications
         enabled: root.armed
@@ -98,11 +66,6 @@ Scope {
                 Notifications.dnd ? "Notifications will be held in the centre" : "")
         }
     }
-
-    // ---- Audio -------------------------------------------------------------
-    //
-    // Only the device changing is worth a toast; volume has the OSD, and
-    // announcing every nudge would be unbearable.
 
     property string _lastSink: ""
     property string _lastSource: ""
@@ -125,8 +88,6 @@ Scope {
             root._notify("Audio", "audio-input-microphone", "Input changed", name)
         }
     }
-
-    // ---- Night light and keep awake ----------------------------------------
 
     Connections {
         target: NightLight

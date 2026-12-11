@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../../config"
 import "../../services"
@@ -13,8 +11,6 @@ ShellPanel {
 
     name: "overview"
 
-    // Which tile the keyboard is on. Starts on whichever workspace is already
-    // focused, so SUPER+TAB then Return is a no-op rather than a surprise jump.
     property int selectedIndex: 0
 
     readonly property int workspaceCount: Hyprland.workspaces.values.length
@@ -35,9 +31,6 @@ ShellPanel {
         overviewWindow.selectedIndex = ((overviewWindow.selectedIndex + delta) % n + n) % n
     }
 
-    // Dragged window icons are reparented here while they move. The workspace
-    // tiles are PopupCards, which clip, so an icon dragged inside one would be
-    // sliced off at its edge and could never reach another tile.
     property Item dragLayer: null
 
     function _activateSelected() {
@@ -47,12 +40,7 @@ ShellPanel {
         }
     }
 
-    IpcHandler {
-        target: "overview"
-        function toggle(): void { UiState.toggle("overview") }
-        function open(): void { UiState.show("overview") }
-        function close(): void { UiState.hide("overview") }
-    }
+    ipcTarget: "overview"
 
     function goTo(workspaceId) {
         UiState.hide("overview")
@@ -64,8 +52,6 @@ ShellPanel {
         Compositor.focusWindow(address)
     }
 
-    // The grid is a Repeater inside a plain Grid, so there is no ListView to
-    // hand key events to -- this Item holds focus and drives selectedIndex.
     Item {
         id: keyCatcher
         anchors.fill: parent
@@ -103,8 +89,8 @@ ShellPanel {
             z: 100
         }
 
-        opacity: UiState.overviewOpen ? 1 : 0
-        scale: UiState.overviewOpen ? 1 : Appearance.popupFromScale
+        opacity: UiState.isOpen("overview") ? 1 : 0
+        scale: UiState.isOpen("overview") ? 1 : Appearance.popupFromScale
         Behavior on opacity { Anim {} }
         Behavior on scale { PopAnim {} }
 
@@ -137,8 +123,6 @@ ShellPanel {
                         onDropped: (drop) => {
                             const src = drop.source
                             if (!src || !src.modelData) return
-                            // Dropping a window back where it started is a
-                            // no-op, not a move.
                             if (src.workspaceId === tile.modelData.id) return
                             Compositor.moveWindowToWorkspace(src.modelData.address,
                                                              tile.modelData.id)
@@ -146,7 +130,6 @@ ShellPanel {
                         }
                     }
 
-                    // Lights up the tile the pointer is over while dragging.
                     Rectangle {
                         anchors.fill: parent
                         radius: Appearance.radiusLarge
@@ -170,7 +153,6 @@ ShellPanel {
                         }
                     }
 
-                    // "Screen" inset, like a monitor bezel around the windows.
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: 8
@@ -180,10 +162,6 @@ ShellPanel {
                         Behavior on opacity { NumberAnimation { duration: Appearance.animFast } }
                     }
 
-                    // Keyboard selection. Deliberately a separate ring from
-                    // focusBorder below: one says "the keyboard is here", the
-                    // other "this is the workspace you are on", and during
-                    // SUPER+TAB navigation those are usually different tiles.
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: -3
@@ -258,9 +236,6 @@ ShellPanel {
                                 required property var modelData
                                 required property int index
 
-                                // Read by the DropArea to ignore a drop back
-                                // onto the workspace the window already lives
-                                // on.
                                 readonly property int workspaceId: tile.modelData.id
                                 width: 60
                                 spacing: 4
@@ -270,10 +245,6 @@ ShellPanel {
                                 Component.onCompleted: winEntranceAnim.start()
                                 PopIn { id: winEntranceAnim; target: winTile; delay: Appearance.staggerDelay(winTile.index); fromScale: 0.7 }
 
-                                // A fixed slot the layout keeps, so the icon
-                                // can be lifted out of it mid-drag without the
-                                // row collapsing and reflowing under the
-                                // pointer.
                                 Item {
                                     id: slot
                                     Layout.alignment: Qt.AlignHCenter
@@ -298,10 +269,6 @@ ShellPanel {
 
                                     opacity: winFx.drag.active ? 0.75 : 1
 
-                                    // Reparented to the drag layer for the
-                                    // duration, because the workspace tile
-                                    // clips and would otherwise cut the icon
-                                    // off at its own edge.
                                     states: State {
                                         name: "dragging"
                                         when: winFx.drag.active
@@ -336,11 +303,6 @@ ShellPanel {
                                         drag.target: iconBg
                                         drag.threshold: 8
 
-                                        // Qt does not emit clicked after a
-                                        // drag, but drag.active is already
-                                        // false by release, so relying on it
-                                        // alone would be a guard that never
-                                        // fires. This latches instead.
                                         property bool didDrag: false
                                         onPressed: winFx.didDrag = false
                                         Connections {
@@ -350,19 +312,11 @@ ShellPanel {
                                             }
                                         }
 
-                                        // Only a click focuses -- a drag that
-                                        // happens to end over the tile it
-                                        // started on must not also focus the
-                                        // window and close the overview.
                                         onActivated: {
                                             if (winFx.didDrag) return
                                             overviewWindow.focusWindow(winTile.modelData.address)
                                         }
 
-                                        // Whether or not a DropArea took it,
-                                        // the icon has to go home: ParentChange
-                                        // restores the parent but leaves x and
-                                        // y wherever the drag ended.
                                         onReleased: {
                                             iconBg.Drag.drop()
                                             iconBg.x = 0
@@ -387,7 +341,6 @@ ShellPanel {
                         }
                     }
 
-                    // Corner badge with the workspace number/name.
                     Rectangle {
                         anchors.top: parent.top
                         anchors.left: parent.left

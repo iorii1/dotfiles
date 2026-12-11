@@ -2,22 +2,21 @@ import QtQuick
 import QtQuick.Effects
 import "../../config"
 
-// A floating surface: rounded, lifted off the desktop by a soft shadow, and
-// translucent so the compositor's blur behind the layer shows through. Rows
-// and tiles placed inside one should stay well below full opacity themselves
-// (Appearance.layerOpacity), or they mud the blur straight back out.
 Item {
     id: root
 
     default property alias content: bg.data
 
-    property color surfaceColor: Colors.surfaceContainer
-    property real surfaceOpacity: Appearance.surfaceOpacity
     property alias radius: bg.radius
-
-    // 1 is the standard lift. Raise it for a surface floating above another
-    // one, drop it to 0 for a card that should sit flat with no shadow.
     property real elevation: 1.0
+
+    // Entrance: fade/scale in when shown, out when hidden. Leave true for
+    // cards that are not panels (notification cards, dock, overview tiles).
+    property bool shown: true
+    opacity: root.shown ? 1 : 0
+    scale: root.shown ? 1 : Appearance.popupFromScale
+    Behavior on opacity { Anim {} }
+    Behavior on scale { PopAnim {} }
 
     MultiEffect {
         anchors.fill: bg
@@ -34,9 +33,12 @@ Item {
         id: bg
         anchors.fill: parent
         radius: Appearance.radiusLarge
-        color: Colors.alpha(root.surfaceColor, root.surfaceOpacity)
+        color: Colors.alpha(Colors.surfaceContainer, Appearance.surfaceOpacity)
         border.width: 1
         border.color: Colors.alpha(Colors.outline, 0.22)
         clip: true
+
+        // Swallow clicks so they don't fall through to the panel backdrop.
+        MouseArea { anchors.fill: parent }
     }
 }

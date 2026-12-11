@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 import "../../config"
 import "../../services"
 import "../common"
@@ -14,17 +12,9 @@ ShellPanel {
 
     property string query: ""
 
-    // The selection is managed, never bound -- the same trap the launcher fell
-    // into, where the first arrow key destroyed a `currentIndex: 0` binding and
-    // the highlight then stopped tracking the filtered list.
     onQueryChanged: list.currentIndex = 0
 
-    IpcHandler {
-        target: "clipboard"
-        function toggle(): void { UiState.toggle("clipboard") }
-        function open(): void { UiState.show("clipboard") }
-        function close(): void { UiState.hide("clipboard") }
-    }
+    ipcTarget: "clipboard"
 
     onVisibleChanged: if (visible) Clipboard.refresh()
 
@@ -38,8 +28,6 @@ ShellPanel {
         if (list.currentItem) list.currentItem.activate()
     }
 
-    // Back to the top each time it opens, so the keyboard always starts on the
-    // most recent entry rather than wherever it was left last time.
     onOpenChanged: {
         if (!open) return
         clipWindow.query = ""
@@ -54,12 +42,7 @@ ShellPanel {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.22
 
-        opacity: UiState.clipboardOpen ? 1 : 0
-        scale: UiState.clipboardOpen ? 1 : Appearance.popupFromScale
-        Behavior on opacity { Anim {} }
-        Behavior on scale { PopAnim {} }
-
-        MouseArea { anchors.fill: parent }
+        shown: UiState.isOpen("clipboard")
 
         ColumnLayout {
             anchors.fill: parent
@@ -79,8 +62,6 @@ ShellPanel {
                     font.pixelSize: Appearance.fontSizeNormal
                 }
 
-                // Clipboard.clearAll() already existed but nothing ever called
-                // it -- there was no Clear anywhere in the UI.
                 Text {
                     text: "Clear"
                     visible: Clipboard.entries.length > 0
@@ -110,8 +91,6 @@ ShellPanel {
                 icon: "\uf002"
                 onTextChanged: clipWindow.query = text
 
-                // The field keeps focus so you can keep typing; it drives the
-                // list rather than letting the list take the keyboard.
                 Keys.onDownPressed: clipWindow._step(1)
                 Keys.onUpPressed: clipWindow._step(-1)
                 Keys.onReturnPressed: clipWindow._activateCurrent()
@@ -196,9 +175,6 @@ ShellPanel {
                             elide: Text.ElideRight
                         }
 
-                        // Pinned entries float to the top and survive being
-                        // scrolled past; cliphist has no concept of this, so
-                        // the shell keeps the list.
                         Text {
                             visible: itemFx.containsMouse || row.ListView.isCurrentItem
                                 || Clipboard.isPinned(row.modelData.id)
@@ -221,9 +197,6 @@ ShellPanel {
                             }
                         }
 
-                        // Remove one entry. cliphist has always supported this;
-                        // the shell only offered wipe-everything, and not even
-                        // that from the UI.
                         Text {
                             visible: itemFx.containsMouse || row.ListView.isCurrentItem
                             text: ""
@@ -269,8 +242,6 @@ ShellPanel {
                         easing.bezierCurve: Appearance.easeAccelerate
                     }
 
-                    // One path for both pointer and keyboard, so Return gets the
-                    // same flash and the same close delay a click does.
                     function activate() {
                         Clipboard.select(row.modelData.id)
                         copyFlash.opacity = 0.5
