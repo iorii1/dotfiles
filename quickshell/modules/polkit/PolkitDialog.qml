@@ -45,14 +45,14 @@ ShellPanel {
         id: card
         anchors.centerIn: parent
         width: 380
-        height: content.implicitHeight + Appearance.spacingLarge * 2
+        height: contentColumn.implicitHeight + Appearance.spacingLarge * 2
         elevation: 2
 
         shown: polkitWindow.open
         Behavior on height { Anim {} }
 
         ColumnLayout {
-            id: content
+            id: contentColumn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

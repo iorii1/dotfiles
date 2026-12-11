@@ -32,13 +32,13 @@ ShellPanel {
         readonly property int previewMax: 600
         width: Math.min(card.previewMax, Math.max(320, preview.implicitWidth))
             + Appearance.spacingLarge * 2
-        height: content.implicitHeight + Appearance.spacingLarge * 2
+        height: contentColumn.implicitHeight + Appearance.spacingLarge * 2
         elevation: 2
 
         shown: captureWindow.open
 
         ColumnLayout {
-            id: content
+            id: contentColumn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top

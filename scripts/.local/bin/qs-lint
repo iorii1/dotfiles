@@ -19,6 +19,8 @@ if [ ${#targets[@]} -eq 0 ]; then
     exit 2
 fi
 
+# Quickshell.Hyprland filters: parent qmltypes are empty and HyprlandFocusGrab
+# lives in the _FocusGrab submodule, so qmllint cannot resolve the import.
 out="$(
     "$QMLLINT" -I /usr/lib/qt6/qml -I . \
         --unqualified disable \
@@ -31,7 +33,9 @@ out="$(
     | grep -E '^(Warning|Error):' \
     | grep -vE 'not declared as singleton in qmldir' \
     | grep -vE 'Type warnings occurred while evaluating file' \
-    | grep -vE 'Quick\.layout-positioning'
+    | grep -vE 'Quick\.layout-positioning' \
+    | grep -vE 'Quickshell\.Hyprland' \
+    | grep -vE 'HyprlandFocusGrab was not found'
 )"
 
 if [ -n "$out" ]; then

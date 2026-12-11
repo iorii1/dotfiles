@@ -104,7 +104,7 @@ ShellPanel {
                 label: "Reboot"
                 icon: "\uf021"
                 accentColor: Colors.error
-                onAccentColor: Colors.errorText
+                accentTextColor: Colors.errorText
                 requireConfirm: true
                 active: UiState.isOpen("powerMenu")
                 entranceDelay: 180
@@ -118,7 +118,7 @@ ShellPanel {
                 label: "Shutdown"
                 icon: "\uf011"
                 accentColor: Colors.error
-                onAccentColor: Colors.errorText
+                accentTextColor: Colors.errorText
                 requireConfirm: true
                 active: UiState.isOpen("powerMenu")
                 entranceDelay: 240

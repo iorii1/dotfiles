@@ -11,7 +11,7 @@ Item {
     property string icon: ""
     property color accentColor: Colors.primary
     property color baseColor: Colors.surfaceContainer
-    property color onAccentColor: Colors.primaryText
+    property color accentTextColor: Colors.primaryText
     property int fillDuration: 900
     property int autoResetTimeout: 1400
 
@@ -96,7 +96,7 @@ Item {
             Text {
                 visible: root.icon !== ""
                 text: root.icon
-                color: root.fillLevel > 0.5 ? root.onAccentColor : Colors.textPrimary
+                color: root.fillLevel > 0.5 ? root.accentTextColor : Colors.textPrimary
                 font.family: Appearance.fontFamilyIcons
                 font.pixelSize: Appearance.fontSizeLarge
                 Behavior on color { ColorAnimation { duration: Appearance.animFast } }
@@ -104,7 +104,7 @@ Item {
 
             Text {
                 text: root.awaitingConfirm ? root.confirmLabel : root.label
-                color: root.fillLevel > 0.5 ? root.onAccentColor : Colors.textPrimary
+                color: root.fillLevel > 0.5 ? root.accentTextColor : Colors.textPrimary
                 font.family: Appearance.fontFamily
                 font.bold: true
                 font.pixelSize: Appearance.fontSizeNormal

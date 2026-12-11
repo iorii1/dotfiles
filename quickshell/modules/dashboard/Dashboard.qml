@@ -19,7 +19,7 @@ ShellPanel {
         anchors.rightMargin: Appearance.spacingLarge
         readonly property int restY: BarConfig.barHeight + BarConfig.barMargin + Appearance.spacingSmall
         width: 300
-        height: content.implicitHeight + Appearance.spacingNormal * 2
+        height: contentColumn.implicitHeight + Appearance.spacingNormal * 2
 
         shown: UiState.isOpen("dashboard")
         y: UiState.isOpen("dashboard") ? restY : restY - 12
@@ -28,7 +28,7 @@ ShellPanel {
         Behavior on height { Anim {} }
 
         ColumnLayout {
-            id: content
+            id: contentColumn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
