@@ -11,15 +11,10 @@ Singleton {
     property string cityName: ""
     property bool ready: false
 
-    // The geolocation is already fetched to get the forecast; exposing it means
-    // night light can place the sunset without geolocating a second time or
-    // making anyone type coordinates.
     property real latitude: 0
     property real longitude: 0
     property bool hasLocation: false
 
-    // Broad category for driving a themed animated icon.
-    // https://open-meteo.com/en/docs#weathervariables
     function category(code) {
         if (code === 0 || code === 1) return "clear"
         if (code >= 95) return "thunder"

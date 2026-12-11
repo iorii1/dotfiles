@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import "../../config"
 import "../common"
 
-// One measurement: an icon, what it is, what it reads, and a bar.
 Item {
     id: root
 
@@ -11,13 +10,9 @@ Item {
     property string label: ""
     property string value: ""
 
-    // 0..1, or negative for a reading with no meaningful ceiling (a transfer
-    // rate), which shows the number without a bar.
     property real fraction: 0
     property bool showBar: root.fraction >= 0
 
-    // Crossing this tints the bar and the value, for the readings where "high"
-    // is a problem rather than just information.
     property real warnAbove: 1.1
 
     readonly property bool warning: root.showBar && root.fraction >= root.warnAbove

@@ -1,10 +1,3 @@
--- See https://wiki.hypr.land/Configuring/Basics/Monitors/
---
--- The two entries below are this machine's outputs -- replace them with your
--- own (`hyprctl monitors` lists the names). The catch-all first means any
--- output not named here still comes up at its preferred mode instead of
--- being left unconfigured.
-
 hl.monitor({
     output   = "",
     mode     = "preferred",

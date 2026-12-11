@@ -3,9 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.UPower as UPower
 
-// power-profiles-daemon over DBus. Reads are a property, writes are an
-// assignment; the old version ran `powerprofilesctl get` on a 15 second timer
-// and `powerprofilesctl set` as a subprocess.
 Singleton {
     id: root
 

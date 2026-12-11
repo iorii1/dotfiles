@@ -4,9 +4,6 @@ import "../../config"
 import "../../services"
 import "../common"
 
-// One Bluetooth device, paired or not. The pairing case is the reason this
-// exists: the popup previously listed only paired devices and had no way to
-// bond a new one.
 Rectangle {
     id: root
 
@@ -47,7 +44,6 @@ Rectangle {
             elide: Text.ElideRight
         }
 
-        // Headsets report their charge over BlueZ; it was never shown.
         Text {
             visible: root.hasBattery && root.connected
             text: Math.round((root.device ? root.device.battery : 0) * 100) + "%"

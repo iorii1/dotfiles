@@ -9,8 +9,6 @@ import "../common"
 Item {
     id: root
 
-    // Which player this is about is Media's decision, so the widget and the
-    // popup can never disagree about it.
     readonly property var player: Media.active
     readonly property bool playing: Media.playing
     readonly property bool active: Media.hasActive
@@ -74,10 +72,6 @@ Item {
                             asynchronous: true
                             fillMode: Image.PreserveAspectCrop
                             source: {
-                                // Guarded on the player itself, not on a sibling
-                                // boolean: both derive from Media.active and can be
-                                // re-evaluated in different passes, so checking one
-                                // while dereferencing the other reads null.
                                 if (!root.player) return ""
                                 const u = root.player.trackArtUrl || ""
                                 if (!u) return ""

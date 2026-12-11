@@ -11,8 +11,6 @@ Item {
     property string appComment: ""
     property string appIcon: ""
 
-    // Results that are not apps -- a sum, a command, one of the shell's own
-    // verbs -- have no desktop icon, so they carry a glyph instead.
     property string glyph: ""
 
     property bool active: false
