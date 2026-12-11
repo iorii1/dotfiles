@@ -3,19 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 
-// The shell is the notification daemon; there is no mako.
-//
-// History and do-not-disturb used to live only in memory, so a shell reload
-// threw away everything you had not read and silently un-muted you. Both are
-// now written to ~/.local/state/quickshell/notifications.json, along with the
-// per-app mute list, which did not exist at all -- DND was one global switch.
 Singleton {
     id: root
 
     property bool dnd: false
 
-    // App names the user has silenced individually. Kept as a plain array so it
-    // round-trips through JSON unchanged.
     property var mutedApps: []
 
     property int _counter: 0
@@ -23,9 +15,6 @@ Singleton {
 
     readonly property int maxHistory: 100
 
-    // Only this many rows are written to disk. The in-memory cap is larger
-    // because scrolling back is cheap; the file is re-read at every start and
-    // should stay small.
     readonly property int maxPersisted: 50
 
     ListModel { id: activeModel }
@@ -48,9 +37,6 @@ Singleton {
             const saved = store.value("history") || []
             for (let i = 0; i < saved.length; i++) {
                 const row = saved[i]
-                // uid 0 marks a row restored from disk: the Notification object
-                // behind it is long gone, so it can be read and cleared but its
-                // actions can no longer be invoked.
                 historyModel.append({
                     uid: 0,
                     appName: row.appName || "System",
@@ -84,8 +70,6 @@ Singleton {
 
     onDndChanged: root._persist()
 
-    // ---- Muting -----------------------------------------------------------
-
     function isMuted(appName) {
         return root.mutedApps.indexOf(appName) !== -1
     }
@@ -100,9 +84,6 @@ Singleton {
         root._persist()
     }
 
-    // How many consecutive rows from index i share its app. Ten messages from
-    // one chat were ten separate cards; the centre now shows the newest and a
-    // count, and expands to the rest on demand.
     function runLength(index) {
         if (index < 0 || index >= historyModel.count) return 0
         const app = historyModel.get(index).appName
@@ -114,8 +95,6 @@ Singleton {
         return n
     }
 
-    // True when this row is the continuation of the run above it, so the
-    // centre can hide it behind the group header.
     function isContinuation(index) {
         if (index <= 0) return false
         return historyModel.get(index).appName === historyModel.get(index - 1).appName
@@ -130,23 +109,7 @@ Singleton {
         root._persist()
     }
 
-    // Every distinct app in the history, for a mute list that only offers apps
-    // that have actually sent something.
-    function knownApps() {
-        const seen = []
-        for (let i = 0; i < historyModel.count; i++) {
-            const a = historyModel.get(i).appName
-            if (a && seen.indexOf(a) === -1) seen.push(a)
-        }
-        seen.sort()
-        return seen
-    }
-
-    // ---- History ----------------------------------------------------------
-
     function clearHistory() {
-        // Close anything still live behind these rows rather than just dropping
-        // the rows and leaking the notifications.
         for (let i = 0; i < historyModel.count; i++) {
             root._release(historyModel.get(i).uid)
         }
@@ -161,14 +124,10 @@ Singleton {
                 break
             }
         }
-        // This used to drop the row and leave the Notification in _live, so the
-        // map grew by one entry for every notification dismissed from history.
         root._release(uid)
         root._persist()
     }
 
-    // Closes the underlying notification and forgets it. Safe for uid 0 (a row
-    // restored from disk) and for uids already gone.
     function _release(uid) {
         if (!uid || !(uid in root._live)) return
         const n = root._live[uid]
@@ -187,8 +146,6 @@ Singleton {
         return out
     }
 
-    // ---- Live notifications ------------------------------------------------
-
     function _removeActive(uid) {
         for (let i = 0; i < activeModel.count; i++) {
             if (activeModel.get(i).uid === uid) {
@@ -198,17 +155,10 @@ Singleton {
         }
     }
 
-    // The toast timed out on its own. The notification is kept alive so its
-    // actions still work from the notification centre -- that is the whole
-    // reason history rows can offer them -- and it is released when its history
-    // row goes.
     function expire(uid) {
         root._removeActive(uid)
     }
 
-    // The user closed the toast, which means they are done with it: tell the
-    // app so, and let the notification go. The history row survives as a record
-    // but its actions go with it.
     function dismiss(uid) {
         root._removeActive(uid)
         root._release(uid)
@@ -236,11 +186,6 @@ Singleton {
         const n = root._live[uid]
         if (n && typeof n.invokeAction === "function") n.invokeAction(actionId)
         root.dismiss(uid)
-    }
-
-    function canReply(uid) {
-        const n = root._live[uid]
-        return !!n && n.hasInlineReply === true
     }
 
     function replyPlaceholder(uid) {
@@ -294,8 +239,6 @@ Singleton {
             }
             root._persist()
 
-            // Critical notifications ignore DND, as before, but a per-app mute
-            // is an explicit choice about that app and holds regardless.
             if (root.isMuted(appName)) return
             if (root.dnd && n.urgency !== 2) return
 

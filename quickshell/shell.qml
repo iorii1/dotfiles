@@ -2,7 +2,6 @@ import Quickshell
 import "./services"
 import "./modules/bar"
 import "./modules/launcher"
-import "./modules/lock"
 import "./modules/notifications"
 import "./modules/polkit"
 import "./modules/power"
@@ -44,14 +43,7 @@ Scope {
     SettingsWindow {}
     Dock {}
 
-    // Announces state the shell knows about but never said out loud.
     StateToasts {}
 
-    // Present but not bound to anything: locking is deliberate, via
-    // `qs ipc call lock lock`, until it has been tried. hyprlock stays on
-    // SUPER+Escape as the known-good path.
-    Lock {}
-
-    // One context menu, shown wherever it was asked for.
     ContextMenu {}
 }
