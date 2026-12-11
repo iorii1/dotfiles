@@ -23,6 +23,6 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             qt6-declarative qt6-base quickshell git
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Run qmllint
         run: ./scripts/.local/bin/qs-lint "$PWD/quickshell"
